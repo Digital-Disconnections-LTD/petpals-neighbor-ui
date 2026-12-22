@@ -1,0 +1,10 @@
+.pp-inline-video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  aspect-ratio: auto 16 / 9;
+  object-fit: contain;
+  margin-block: 0.75rem;
+  background: #050d12;
+  border-radius: 1rem;
+}

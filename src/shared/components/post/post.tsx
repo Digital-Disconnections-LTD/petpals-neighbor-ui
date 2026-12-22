@@ -63,6 +63,8 @@ import {
   GetCommunityResponse,
   GetPost,
   GetPostResponse,
+  GetPostsResponse,
+  GetPosts,
   GetSiteResponse,
   HidePost,
   LemmyHttp,
@@ -99,9 +101,10 @@ import { toast } from "../../toast";
 import { CommentForm } from "../comment/comment-form";
 import { CommentNodes } from "../comment/comment-nodes";
 import { HtmlTags } from "../common/html-tags";
-import { Icon, Spinner } from "../common/icon";
+import { Spinner } from "../common/icon";
 import { Sidebar } from "../community/sidebar";
-import { glyph, moreStories, rail } from "../home/neighbor";
+import { GroupJoin } from "../community/group-join";
+import { bubble, glyph, rail } from "../home/neighbor";
 import { neighborArticle } from "./neighbor-article";
 import { PostListing } from "./post-listing";
 import { getHttpBaseInternal } from "../../utils/env";
@@ -111,8 +114,20 @@ import { compareAsc, compareDesc } from "date-fns";
 
 const commentsShownInterval = 15;
 
+function relatedQuery(community_id: number): GetPosts {
+  return {
+    community_id,
+    type_: "All",
+    sort: "Hot",
+    limit: 8,
+    show_hidden: false,
+    show_nsfw: false,
+  };
+}
+
 type PostData = RouteDataResponse<{
   postRes: GetPostResponse;
+  relatedRes: GetPostsResponse;
   commentsRes: GetCommentsResponse;
 }>;
 
@@ -120,7 +135,7 @@ interface PostState {
   postRes: RequestState<GetPostResponse>;
   commentsRes: RequestState<GetCommentsResponse>;
   siteRes: GetSiteResponse;
-  showSidebarMobile: boolean;
+  relatedRes: RequestState<GetPostsResponse>;
   maxCommentsShown: number;
   isIsomorphic: boolean;
   lastCreatedCommentId?: CommentId;
@@ -219,7 +234,7 @@ export class Post extends Component<PostRouteProps, PostState> {
     postRes: EMPTY_REQUEST,
     commentsRes: EMPTY_REQUEST,
     siteRes: this.isoData.site_res,
-    showSidebarMobile: false,
+    relatedRes: EMPTY_REQUEST,
     maxCommentsShown: commentsShownInterval,
     isIsomorphic: false,
   };
@@ -272,12 +287,13 @@ export class Post extends Component<PostRouteProps, PostState> {
 
     // Only fetch the data if coming from another route
     if (FirstLoadService.isFirstLoad) {
-      const { commentsRes, postRes } = this.isoData.routeData;
+      const { commentsRes, postRes, relatedRes } = this.isoData.routeData;
 
       this.state = {
         ...this.state,
         postRes,
         commentsRes,
+        relatedRes,
         isIsomorphic: true,
       };
     }
@@ -286,13 +302,19 @@ export class Post extends Component<PostRouteProps, PostState> {
   fetchPostToken?: symbol;
   async fetchPost(props: PostRouteProps) {
     const token = (this.fetchPostToken = Symbol());
-    this.setState({ postRes: LOADING_REQUEST });
+    this.setState({ postRes: LOADING_REQUEST, relatedRes: EMPTY_REQUEST });
     const postRes = await HttpService.client.getPost({
       id: getIdFromProps(props),
       comment_id: getCommentIdFromProps(props),
     });
     if (token === this.fetchPostToken) {
       this.setState({ postRes });
+      if (postRes.state === "success") {
+        const relatedRes = await HttpService.client.getPosts(
+          relatedQuery(postRes.data.post_view.community.id),
+        );
+        if (token === this.fetchPostToken) this.setState({ relatedRes });
+      }
     }
   }
 
@@ -383,8 +405,15 @@ export class Post extends Component<PostRouteProps, PostState> {
       client.getComments(commentsForm),
     ]);
 
+    const relatedRes =
+      postRes.state === "success"
+        ? await client.getPosts(
+            relatedQuery(postRes.data.post_view.community.id),
+          )
+        : EMPTY_REQUEST;
     return {
       postRes,
+      relatedRes,
       commentsRes,
     };
   }
@@ -537,16 +566,50 @@ export class Post extends Component<PostRouteProps, PostState> {
       case "success": {
         const res = this.state.postRes.data;
         const siteRes = this.state.siteRes;
+        const { community, subscribed, blocked } = res.community_view;
+        const groupPath = "/c/" + community.name;
+        const { relatedRes } = this.state;
+        const related =
+          relatedRes.state === "success"
+            ? relatedRes.data.posts
+                .filter(
+                  ({ post, community: group, hidden, creator_blocked }) =>
+                    group.id === community.id &&
+                    post.id !== res.post_view.post.id &&
+                    !group.removed &&
+                    !group.deleted &&
+                    !group.nsfw &&
+                    !post.deleted &&
+                    !post.removed &&
+                    !post.nsfw &&
+                    !hidden &&
+                    !creator_blocked &&
+                    !(post.url && post.url === res.post_view.post.url),
+                )
+                .slice(0, 4)
+            : [];
+        const join = () =>
+          !blocked &&
+          !res.post_view.banned_from_community && (
+            <GroupJoin community={community} subscribed={subscribed} />
+          );
         return (
-          <div className={article ? "pp-grid" : "row"}>
-            {article && rail(res.post_view.community.name)}
-            <div
-              className={article ? "pp-main" : "col-12 col-md-8 col-lg-9 mb-3"}
-            >
+          <div className="pp-grid pp-thread">
+            {rail(community.name)}
+            <div className="pp-main">
+              <div className="pp-thread-back">
+                <a href={groupPath} aria-label={"Back to p/" + community.title}>
+                  <span aria-hidden="true">←</span>
+                  {bubble(community.name)}p/{community.title}
+                </a>
+                {join()}
+              </div>
               <HtmlTags
                 title={this.documentTitle}
                 path={this.context.router.route.match.url}
-                canonicalPath={res.post_view.post.ap_id}
+                canonicalPath={
+                  article ? res.post_view.post.url : res.post_view.post.ap_id
+                }
                 image={this.imageTag}
                 description={
                   article
@@ -559,7 +622,7 @@ export class Post extends Component<PostRouteProps, PostState> {
                 post_view={res.post_view}
                 crossPosts={res.cross_posts}
                 showBody
-                showCommunity
+                showCommunity={false}
                 moderators={res.moderators}
                 admins={siteRes.admins}
                 enableDownvotes={enableDownvotes(siteRes)}
@@ -587,22 +650,26 @@ export class Post extends Component<PostRouteProps, PostState> {
                 onHidePost={this.handleHidePost}
                 onScrollIntoCommentsClick={this.handleScrollIntoCommentsClick}
               />
-              <div
-                ref={this.commentSectionRef}
-                className={article ? "pp-discussion" : "mb-2"}
-              >
-                {article && <h2>Comments ({res.post_view.counts.comments})</h2>}
+              <div ref={this.commentSectionRef} className="pp-discussion">
+                <h2>Comments ({res.post_view.counts.comments})</h2>
 
                 {/* Only show the top level comment form if its not a context view */}
                 {!(
                   getCommentIdFromProps(this.props) ||
                   res.post_view.banned_from_community
                 ) &&
-                  (article && !UserService.Instance.myUserInfo ? (
+                  (!UserService.Instance.myUserInfo ? (
                     !res.post_view.post.locked && (
                       <a
                         className="pp-reply-login"
-                        href={"/login?prev=/post/" + res.post_view.post.id}
+                        href={
+                          "/login?prev=" +
+                          encodeURIComponent(
+                            "/post/" +
+                              res.post_view.post.id +
+                              "?scrollToComments=true",
+                          )
+                        }
                       >
                         {glyph("chat")}Log in to join the discussion
                       </a>
@@ -622,40 +689,60 @@ export class Post extends Component<PostRouteProps, PostState> {
                       onUpsertComment={this.handleCreateToplevelComment}
                     />
                   ))}
-                {!article && (
-                  <div className="d-block d-md-none">
-                    <button
-                      className="btn btn-secondary d-inline-block mb-2 me-3"
-                      onClick={linkEvent(this, this.handleShowSidebarMobile)}
-                    >
-                      {I18NextService.i18n.t("sidebar")}{" "}
-                      <Icon
-                        icon={
-                          this.state.showSidebarMobile
-                            ? `minus-square`
-                            : `plus-square`
-                        }
-                        classes="icon-inline"
-                      />
-                    </button>
-                    {this.state.showSidebarMobile && this.sidebar()}
-                  </div>
-                )}
-                {(!article || res.post_view.counts.comments > 1) &&
-                  this.sortRadios()}
+                {res.post_view.counts.comments > 1 && this.sortRadios()}
                 {this.props.view === CommentViewType.Tree &&
                   this.commentsTree()}
                 {this.props.view === CommentViewType.Flat &&
                   this.commentsFlat()}
               </div>
             </div>
-            {article ? (
-              moreStories([])
-            ) : (
-              <aside className="d-none d-md-block col-md-4 col-lg-3">
-                {this.sidebar()}
-              </aside>
-            )}
+            <aside
+              className="pp-more pp-thread-more"
+              aria-label="About this group"
+            >
+              <section>
+                <div className="pp-thread-group">
+                  <a href={groupPath}>
+                    {bubble(community.name)}p/{community.title}
+                  </a>
+                  {join()}
+                </div>
+                {community.description &&
+                  !community.deleted &&
+                  !community.removed && (
+                    <p>{community.description.split("\n")[0]}</p>
+                  )}
+                {UserService.Instance.myUserInfo && (
+                  <details>
+                    <summary>Group options</summary>
+                    {this.sidebar()}
+                  </details>
+                )}
+              </section>
+              {!blocked && related.length > 0 && (
+                <section>
+                  <h2>More in p/{community.title}</h2>
+                  {related.map(({ post, counts }) => (
+                    <a className="pick" key={post.id} href={"/post/" + post.id}>
+                      <span>
+                        {post.name}
+                        <small>
+                          {counts.score}{" "}
+                          {counts.score === 1 ? "point" : "points"} ·{" "}
+                          {counts.comments}{" "}
+                          {counts.comments === 1 ? "comment" : "comments"}
+                        </small>
+                      </span>
+                      {post.thumbnail_url?.match(
+                        /^https:\/\/petpalsneighbors\.com\/(images|pictrs\/image)\/[\w.-]+$/,
+                      ) && (
+                        <img src={post.thumbnail_url} loading="lazy" alt="" />
+                      )}
+                    </a>
+                  ))}
+                </section>
+              )}
+            </aside>
           </div>
         );
       }
@@ -665,7 +752,7 @@ export class Post extends Component<PostRouteProps, PostState> {
   render() {
     if (this.state.postRes.state === "success") {
       const article = neighborArticle(this.state.postRes.data.post_view);
-      if (article) return this.renderPostRes(article);
+      return this.renderPostRes(article);
     }
     return <div className="post container-lg">{this.renderPostRes()}</div>;
   }
@@ -978,10 +1065,6 @@ export class Post extends Component<PostRouteProps, PostState> {
     } else {
       i.updateUrl({ view, sort: "New" });
     }
-  }
-
-  handleShowSidebarMobile(i: Post) {
-    i.setState({ showSidebarMobile: !i.state.showSidebarMobile });
   }
 
   handleViewAllComments(i: Post) {

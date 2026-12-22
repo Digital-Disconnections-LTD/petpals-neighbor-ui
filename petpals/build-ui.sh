@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 git submodule update --init lemmy-translations
 HUSKY=0 npx --yes pnpm@10.11.0 install --frozen-lockfile
-revision=bf6b3a20
+revision=30cf4d81
 echo "export const VERSION: string = \"0.19.22-petpals.$revision\";" > src/shared/version.ts
 echo "export const BUILD_DATE_ISO8601 = \"$(date -u +%FT%TZ)\";" > src/shared/build-date.ts
 node generate_translations.js

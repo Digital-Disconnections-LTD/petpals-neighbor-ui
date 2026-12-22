@@ -48,6 +48,11 @@
 .pp-directory-link:hover {
   color: var(--purple);
 }
+@media (max-width: 949px) {
+  .pp-utility .pp-utility-content {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 767px) {
   .pp-utility .pp-utility-content {
     padding: 1.25rem 1rem 2rem;

@@ -1,3 +1,4 @@
+import { directVideo, InlineVideo } from "./inline-video";
 import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
@@ -179,6 +180,10 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
   render() {
     const post = this.postView.post;
+    const video = directVideo(
+      this.postView,
+      !!this.props.hideImage || !!this.isoData.showAdultConsentModal,
+    );
 
     return (
       <div className="post-listing mt-2">
@@ -186,16 +191,19 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
           <>
             {this.props.article ?? (
               <>
-                {this.listing()}
-                {this.state.imageExpanded && !this.props.hideImage && this.img}
+                {this.listing(video)}
+                {!video &&
+                  this.state.imageExpanded &&
+                  !this.props.hideImage &&
+                  this.img}
                 {this.showBody &&
                   post.url &&
                   isMagnetLink(post.url) &&
                   this.torrentHelp()}
-                {this.showBody && post.url && post.embed_title && (
+                {!video && this.showBody && post.url && post.embed_title && (
                   <MetadataCard post={post} />
                 )}
-                {this.showBody && this.videoBlock}
+                {!video && this.showBody && this.videoBlock}
                 {this.showBody && this.body()}
               </>
             )}
@@ -254,27 +262,20 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
   get videoBlock() {
     const post = this.postView.post;
-    const url = post.url;
-
-    // if direct video link or embedded video link
-    if (url && isVideo(url)) {
-      return (
-        <div className="ratio ratio-16x9 mt-3">
-          <video
-            onLoadStart={linkEvent(this, this.handleVideoLoadStart)}
-            onPlay={linkEvent(this, this.handleVideoLoadStart)}
-            onVolumeChange={linkEvent(this, this.handleVideoVolumeChange)}
-            controls
-          >
-            <source src={post.embed_video_url ?? url} type="video/mp4" />
-          </video>
-        </div>
-      );
-    } else if (post.embed_video_url) {
+    if (
+      post.embed_video_url &&
+      !this.props.hideImage &&
+      !this.isoData.showAdultConsentModal &&
+      !post.deleted &&
+      !post.removed &&
+      !post.nsfw &&
+      !this.postView.community.nsfw
+    ) {
       return (
         <div className="ratio ratio-16x9 mt-3">
           <iframe
             title="video embed"
+            allow="autoplay 'none'"
             src={post.embed_video_url}
             sandbox="allow-same-origin allow-scripts"
             allowFullScreen={true}
@@ -782,12 +783,21 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  listing() {
+  listing(video?: string) {
     const { post: p, community: c, creator } = this.postView;
     const story = storyPath(this.postView);
+    const detail = `/post/${p.id}`;
     const safe =
       !p.nsfw && !c.nsfw && !p.removed && !p.deleted && !this.props.hideImage;
     const photo = safe && p.thumbnail_url;
+    const player = video && (
+      <InlineVideo
+        key={video}
+        src={video}
+        title={p.alt_text || p.name}
+        poster={p.thumbnail_url}
+      />
+    );
     const preview = safe && p.body?.split("\n")[0];
     const credit =
       story && p.body?.match(/· \[([^\]]+)\]\(<(https:\/\/[^>]+)>\)/);
@@ -796,7 +806,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         <article className="pp-detail">
           {this.createdLine()}
           {this.postTitleLine()}
-          {!story && p.url && this.thumbnail()}
+          {player || (!story && p.url && this.thumbnail())}
           {this.duplicatesLine()}
         </article>
       );
@@ -837,36 +847,33 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         </div>
         {story && safe ? (
           <h2>
-            <a href={story}>{p.name}</a>
+            <a href={detail}>{p.name}</a>
           </h2>
         ) : (
           this.postTitleLine()
         )}
-        {photo ? (
-          <a
-            href={story || "/post/" + p.id}
-            className="pp-shot"
-            aria-label={"Read " + p.name}
-          >
-            <img
-              src={photo}
-              loading="lazy"
-              alt={
-                p.alt_text ||
-                (story && p.body?.match(/!\[([^\]]*)\]/)?.[1]) ||
-                ""
-              }
-            />
-          </a>
-        ) : (
-          !safe &&
-          !p.removed &&
-          !p.deleted &&
-          p.thumbnail_url &&
-          this.thumbnail()
-        )}
+        {player ||
+          (photo ? (
+            <a href={detail} className="pp-shot" aria-label={"Read " + p.name}>
+              <img
+                src={photo}
+                loading="lazy"
+                alt={
+                  p.alt_text ||
+                  (story && p.body?.match(/!\[([^\]]*)\]/)?.[1]) ||
+                  ""
+                }
+              />
+            </a>
+          ) : (
+            !safe &&
+            !p.removed &&
+            !p.deleted &&
+            p.thumbnail_url &&
+            this.thumbnail()
+          ))}
         {preview && (
-          <a href={story || "/post/" + p.id} className="pp-preview">
+          <a href={detail} className="pp-preview">
             {story ? preview.split(/(?<=[.!?])\s/)[0] : preview}
           </a>
         )}
@@ -889,24 +896,6 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
   handleEditCancel() {
     this.setState({ showEdit: false });
-  }
-
-  handleVideoLoadStart(_i: PostListing, e: Event) {
-    const video = e.target as HTMLVideoElement;
-    const volume = localStorage.getItem("video_volume_level");
-    const muted = localStorage.getItem("video_muted");
-    video.volume = Number(volume || 0);
-    video.muted = muted !== "false";
-    if (!(volume || muted)) {
-      localStorage.setItem("video_muted", "true");
-      localStorage.setItem("volume_level", "0");
-    }
-  }
-
-  handleVideoVolumeChange(_i: PostListing, e: Event) {
-    const video = e.target as HTMLVideoElement;
-    localStorage.setItem("video_muted", video.muted.toString());
-    localStorage.setItem("video_volume_level", video.volume.toString());
   }
 
   // The actual editing is done in the receive for post

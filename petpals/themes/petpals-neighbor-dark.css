@@ -881,6 +881,7 @@ main:has(> .pp-grid) {
   }
 }
 .pp-join,
+.pp-thread .pp-thread-group a.pp-join,
 .pp-meta .pp-join,
 .pp-group-actions .pp-join {
   margin-left: auto;

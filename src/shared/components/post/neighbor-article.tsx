@@ -1,7 +1,7 @@
 // PetPals Neighbor modification. Only the site's own editorial
 // format gets this layout. Unrecognized or edited markdown stays with Lemmy.
 import { PostView } from "lemmy-js-client";
-import { bubble, glyph, storyPath } from "../home/neighbor";
+import { glyph, storyPath } from "../home/neighbor";
 import "./neighbor-article.css";
 
 function publicationDate(value: string) {
@@ -41,9 +41,6 @@ export function neighborArticle(view: PostView) {
 
   return (
     <article id="postContent" className="pp-article">
-      <a className="pp-article-group" href={"/c/" + community.name}>
-        {bubble(community.name)}p/{community.title}
-      </a>
       <h1>{post.name}</h1>
       <p className="pp-byline">
         By PetPals Neighbor · Published{" "}

@@ -227,11 +227,7 @@ export function moreStories(posts: PostView[]) {
           {picks.map(view => {
             const { post: p, community: c } = view;
             return (
-              <a
-                href={storyPath(view) || "/post/" + p.id}
-                key={p.id}
-                className="pick"
-              >
+              <a href={`/post/${p.id}`} key={p.id} className="pick">
                 <span>
                   <small>p/{c.title}</small>
                   {p.name}
