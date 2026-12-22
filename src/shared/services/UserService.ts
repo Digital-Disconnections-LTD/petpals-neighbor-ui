@@ -45,7 +45,7 @@ export class UserService {
     }
   }
 
-  public logout() {
+  public async logout() {
     this.authInfo = undefined;
     this.myUserInfo = undefined;
 
@@ -53,12 +53,12 @@ export class UserService {
       clearAuthCookie();
     }
 
-    HttpService.client.logout();
+    await HttpService.client.logout();
 
     // TODO: Remove this in a few releases when this cache has been deleted from most users' browsers
-    window.caches.delete("instance-cache");
-    window.caches.delete("static-cache");
-    window.caches.delete("image-cache");
+    window.caches?.delete("instance-cache");
+    window.caches?.delete("static-cache");
+    window.caches?.delete("image-cache");
 
     if (isAuthPath(location.pathname)) {
       location.replace("/");

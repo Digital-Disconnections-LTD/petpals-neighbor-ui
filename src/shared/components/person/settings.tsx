@@ -436,27 +436,9 @@ export class Settings extends Component<SettingsRouteProps, SettingsState> {
         role="tabpanel"
         id="settings-tab-pane"
       >
-        <div className="row">
-          <div className="col-12 col-md-6">
-            <div className="card border-secondary mb-3">
-              <div className="card-body">{this.saveUserSettingsHtmlForm()}</div>
-            </div>
-          </div>
-          <div className="col-12 col-md-6">
-            <div className="card border-secondary mb-3">
-              <div className="card-body">{this.changePasswordHtmlForm()}</div>
-            </div>
-            <div className="card border-secondary mb-3">
-              <div className="card-body">{this.totpSection()}</div>
-            </div>
-            <div className="card border-secondary mb-3">
-              <div className="card-body">{this.importExportForm()}</div>
-            </div>
-            <div className="card border-secondary mb-3">
-              <div className="card-body">{this.deleteAccountForm()}</div>
-            </div>
-          </div>
-        </div>
+        <a href="https://app.petpalsfinder.com/account">
+          Manage your PetPals account
+        </a>
       </div>
     );
   }

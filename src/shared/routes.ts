@@ -26,16 +26,13 @@ import {
   LoginFetchConfig,
   getLoginQueryParams,
 } from "./components/home/login";
-import { LoginReset } from "./components/home/login-reset";
 import { Setup } from "./components/home/setup";
-import { Signup } from "./components/home/signup";
 import {
   Modlog,
   ModlogFetchConfig,
   getModlogQueryParams,
 } from "./components/modlog";
 import { Inbox, InboxFetchConfig } from "./components/person/inbox";
-import { PasswordChange } from "./components/person/password-change";
 import {
   Profile,
   ProfileFetchConfig,
@@ -47,7 +44,6 @@ import {
 } from "./components/person/registration-applications";
 import { Reports, ReportsFetchConfig } from "./components/person/reports";
 import { Settings, SettingsFetchConfig } from "./components/person/settings";
-import { VerifyEmail } from "./components/person/verify-email";
 import {
   CreatePostFetchConfig,
   CreatePost,
@@ -109,12 +105,8 @@ export const routes: IRoutePropsWithFetch<RouteData, any, any>[] = [
     getQueryParams: getLoginQueryParams,
   } as LoginFetchConfig,
   {
-    path: `/login_reset`,
-    component: LoginReset,
-  },
-  {
     path: `/signup`,
-    component: Signup,
+    component: Login,
   },
   {
     path: `/create_post`,
@@ -210,14 +202,6 @@ export const routes: IRoutePropsWithFetch<RouteData, any, any>[] = [
     getQueryParams: getSearchQueryParams,
     mountedSameRouteNavKey: "search",
   } as SearchFetchConfig,
-  {
-    path: `/password_change/:token`,
-    component: PasswordChange,
-  },
-  {
-    path: `/verify_email/:token`,
-    component: VerifyEmail,
-  },
   {
     path: `/instances`,
     component: Instances,

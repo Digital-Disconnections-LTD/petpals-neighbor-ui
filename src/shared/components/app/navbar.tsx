@@ -114,6 +114,11 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
             )}
             {siteView?.site.name}
           </NavLink>
+          {!person && (
+            <NavLink to="/login" className="nav-link ms-auto me-2 d-md-none">
+              Login
+            </NavLink>
+          )}
           {person && (
             <ul className="navbar-nav d-flex flex-row ms-auto d-md-none">
               <li id="navMessages" className="nav-item nav-item-icon">
@@ -432,20 +437,10 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                     <NavLink
                       to="/login"
                       className="nav-link"
-                      title={I18NextService.i18n.t("login")}
+                      title="Login"
                       onMouseUp={linkEvent(this, handleCollapseClick)}
                     >
-                      {I18NextService.i18n.t("login")}
-                    </NavLink>
-                  </li>
-                  <li className="nav-item">
-                    <NavLink
-                      to="/signup"
-                      className="nav-link"
-                      title={I18NextService.i18n.t("sign_up")}
-                      onMouseUp={linkEvent(this, handleCollapseClick)}
-                    >
-                      {I18NextService.i18n.t("sign_up")}
+                      Login
                     </NavLink>
                   </li>
                 </>

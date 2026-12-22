@@ -1,3 +1,13 @@
+# PetPals Neighbor UI
+
+This is the corresponding source for the community web application at [PetPals Neighbor](https://petpalsneighbors.com/), based on Lemmy UI 0.19.22. PetPals modified the sign-in flow, navigation and theme in December 2026. The public client uses Apple and Google through Firebase. The UI source is available under the [GNU Affero General Public License v3](LICENSE). The upstream notices remain in the project and the brand font has its own [license](petpals/brand/font-license.txt).
+
+## Build
+
+Clone this repository with Git, check out the release tag linked on the live site and run `bash petpals/build-ui.sh` on Linux with Node 20 or later. The script fetches the pinned translation submodule, installs the locked dependencies and produces `dist/`. The theme and brand assets are in `petpals/`. The server uses the matching [Lemmy release](https://github.com/LemmyNet/lemmy/tree/0.19.22).
+
+## Upstream
+
 # Lemmy-UI
 
 The official web app for [Lemmy](https://github.com/LemmyNet/lemmy), written in inferno.

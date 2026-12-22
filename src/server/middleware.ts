@@ -17,7 +17,7 @@ export function setDefaultCsp({
      manifest-src *;
      connect-src *;
      img-src * data: blob:;
-     script-src 'self' 'nonce-${res.locals.cspNonce}';
+     script-src 'self' https://apis.google.com 'nonce-${res.locals.cspNonce}';
      style-src 'self' 'unsafe-inline';
      form-action 'self';
      base-uri 'self';
@@ -54,7 +54,7 @@ export function setCacheControl(
   } else {
     res.setHeader("Vary", "Cookie, Accept, Accept-Language");
     if (getJwtCookie(req.headers)) {
-      caching = "private";
+      caching = "private, no-store";
     } else {
       caching = "public, max-age=60";
     }
