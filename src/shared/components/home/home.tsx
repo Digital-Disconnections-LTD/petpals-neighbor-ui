@@ -1,4 +1,4 @@
-import { rail, moreStories, glyph, savedUrl } from "./neighbor";
+import { rail, moreStories, glyph, feedToolbar } from "./neighbor";
 import {
   commentsToFlatNodes,
   editComment,
@@ -104,7 +104,6 @@ import { isBrowser, snapToTop } from "@utils/browser";
 interface HomeState {
   postsRes: RequestState<GetPostsResponse>;
   commentsRes: RequestState<GetCommentsResponse>;
-  photos: boolean;
 
   siteRes: GetSiteResponse;
   isIsomorphic: boolean;
@@ -217,7 +216,6 @@ export class Home extends Component<HomeRouteProps, HomeState> {
     postsRes: EMPTY_REQUEST,
     commentsRes: EMPTY_REQUEST,
     siteRes: this.isoData.site_res,
-    photos: false,
     isIsomorphic: false,
   };
 
@@ -352,7 +350,7 @@ export class Home extends Component<HomeRouteProps, HomeState> {
   }
 
   render() {
-    const { postsRes, siteRes, photos } = this.state;
+    const { postsRes, siteRes } = this.state;
     return (
       <div className="home pp-grid">
         <HtmlTags
@@ -374,38 +372,12 @@ export class Home extends Component<HomeRouteProps, HomeState> {
             />
             Become a Founding Member {glyph("angle")}
           </a>
-          <div className="pp-tools">
-            <button
-              type="button"
-              aria-pressed={!photos && this.props.dataType === DataType.Post}
-              onClick={() => {
-                this.setState({ photos: false });
-                this.updateUrl({
-                  dataType: DataType.Post,
-                  sort: "New",
-                  pageCursor: undefined,
-                });
-              }}
-            >
-              {glyph("latest")}Latest
-            </button>
-            <button
-              type="button"
-              aria-pressed={photos}
-              onClick={() => {
-                this.setState({ photos: true });
-                if (this.props.dataType !== DataType.Post)
-                  this.handleDataTypeChange(DataType.Post);
-              }}
-            >
-              {glyph("photos")}Photos
-            </button>
-            <a href={savedUrl()}>{glyph("save")}Saved</a>
-            <details className="pp-filter">
-              <summary>Filters</summary>
-              {this.selects}
-            </details>
-          </div>
+          {feedToolbar(
+            this.props.sort,
+            this.handleSortChange,
+            this.selects,
+            this.props.listingType ?? "All",
+          )}
           {siteRes.site_view.local_site.site_setup && this.posts}
         </div>
         {moreStories(postsRes.state === "success" ? postsRes.data.posts : [])}
@@ -466,16 +438,7 @@ export class Home extends Component<HomeRouteProps, HomeState> {
           const posts = this.state.postsRes.data.posts;
           return (
             <PostListings
-              posts={
-                this.state.photos
-                  ? posts.filter(
-                      p =>
-                        p.post.thumbnail_url &&
-                        !p.post.removed &&
-                        !p.post.deleted,
-                    )
-                  : posts
-              }
+              posts={posts}
               showCommunity
               removeDuplicates
               enableDownvotes={enableDownvotes(siteRes)}
@@ -648,7 +611,6 @@ export class Home extends Component<HomeRouteProps, HomeState> {
   }
 
   handleDataTypeChange(val: DataType) {
-    if (val !== DataType.Post) this.setState({ photos: false });
     this.updateUrl({ dataType: val, pageCursor: undefined });
   }
 

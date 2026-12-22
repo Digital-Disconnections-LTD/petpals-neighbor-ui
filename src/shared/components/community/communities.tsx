@@ -3,7 +3,6 @@ import {
   getPageFromString,
   getQueryParams,
   getQueryString,
-  numToSI,
   resourcesSettled,
 } from "@utils/helpers";
 import type { QueryParams } from "@utils/types";
@@ -32,7 +31,8 @@ import { Spinner } from "../common/icon";
 import { ListingTypeSelect } from "../common/listing-type-select";
 import { Paginator } from "../common/paginator";
 import { SortSelect } from "../common/sort-select";
-import { CommunityLink } from "./community-link";
+import { bubble } from "../home/neighbor";
+import { Link } from "inferno-router";
 
 import { communityLimit } from "../../config";
 import { SubscribeButton } from "../common/subscribe-button";
@@ -148,70 +148,39 @@ export class Communities extends Component<
         );
       case "success": {
         return (
-          <table id="community_table" className="table table-sm table-hover">
-            <thead className="pointer">
-              <tr>
-                <th>{I18NextService.i18n.t("name")}</th>
-                <th className="text-right">
-                  {I18NextService.i18n.t("subscribers")}
-                </th>
-                <th className="text-right">
-                  {I18NextService.i18n.t("users")} /{" "}
-                  {I18NextService.i18n.t("month")}
-                </th>
-                <th className="text-right d-none d-lg-table-cell">
-                  {I18NextService.i18n.t("posts")}
-                </th>
-                <th className="text-right d-none d-lg-table-cell">
-                  {I18NextService.i18n.t("comments")}
-                </th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {this.state.listCommunitiesResponse.data.communities.map(cv => (
-                <tr key={cv.community.id}>
-                  <td>
-                    <CommunityLink community={cv.community} />
-                  </td>
-                  <td className="text-right">
-                    {numToSI(cv.counts.subscribers)}
-                  </td>
-                  <td className="text-right">
-                    {numToSI(cv.counts.users_active_month)}
-                  </td>
-                  <td className="text-right d-none d-lg-table-cell">
-                    {numToSI(cv.counts.posts)}
-                  </td>
-                  <td className="text-right d-none d-lg-table-cell">
-                    {numToSI(cv.counts.comments)}
-                  </td>
-                  <td className="text-right">
-                    <SubscribeButton
-                      communityView={cv}
-                      onFollow={linkEvent(
-                        {
-                          i: this,
-                          communityId: cv.community.id,
-                          follow: true,
-                        },
-                        this.handleFollow,
-                      )}
-                      onUnFollow={linkEvent(
-                        {
-                          i: this,
-                          communityId: cv.community.id,
-                          follow: false,
-                        },
-                        this.handleFollow,
-                      )}
-                      isLink
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul id="community_table" className="pp-directory">
+            {this.state.listCommunitiesResponse.data.communities.map(cv => (
+              <li key={cv.community.id}>
+                <Link
+                  to={"/c/" + cv.community.name}
+                  className="pp-directory-link"
+                >
+                  {bubble(cv.community.name)}
+                  <span>{cv.community.title}</span>
+                </Link>
+                <SubscribeButton
+                  communityView={cv}
+                  onFollow={linkEvent(
+                    {
+                      i: this,
+                      communityId: cv.community.id,
+                      follow: true,
+                    },
+                    this.handleFollow,
+                  )}
+                  onUnFollow={linkEvent(
+                    {
+                      i: this,
+                      communityId: cv.community.id,
+                      follow: false,
+                    },
+                    this.handleFollow,
+                  )}
+                  isLink
+                />
+              </li>
+            ))}
+          </ul>
         );
       }
     }
@@ -226,9 +195,7 @@ export class Communities extends Component<
           path={this.context.router.route.match.url}
         />
         <div>
-          <h1 className="h4 mb-4">
-            {I18NextService.i18n.t("list_of_communities")}
-          </h1>
+          <h1 className="h4 mb-4">Explore groups</h1>
           <div className="row g-3 align-items-center mb-2">
             <div className="col-auto">
               <ListingTypeSelect

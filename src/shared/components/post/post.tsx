@@ -101,6 +101,8 @@ import { CommentNodes } from "../comment/comment-nodes";
 import { HtmlTags } from "../common/html-tags";
 import { Icon, Spinner } from "../common/icon";
 import { Sidebar } from "../community/sidebar";
+import { glyph, moreStories, rail } from "../home/neighbor";
+import { neighborArticle } from "./neighbor-article";
 import { PostListing } from "./post-listing";
 import { getHttpBaseInternal } from "../../utils/env";
 import { RouteComponentProps } from "inferno-router/dist/Route";
@@ -524,7 +526,7 @@ export class Post extends Component<PostRouteProps, PostState> {
     } else return undefined;
   }
 
-  renderPostRes() {
+  renderPostRes(article?: ReturnType<typeof neighborArticle>) {
     switch (this.state.postRes.state) {
       case "loading":
         return (
@@ -536,16 +538,24 @@ export class Post extends Component<PostRouteProps, PostState> {
         const res = this.state.postRes.data;
         const siteRes = this.state.siteRes;
         return (
-          <div className="row">
-            <div className="col-12 col-md-8 col-lg-9 mb-3">
+          <div className={article ? "pp-grid" : "row"}>
+            {article && rail(res.post_view.community.name)}
+            <div
+              className={article ? "pp-main" : "col-12 col-md-8 col-lg-9 mb-3"}
+            >
               <HtmlTags
                 title={this.documentTitle}
                 path={this.context.router.route.match.url}
                 canonicalPath={res.post_view.post.ap_id}
                 image={this.imageTag}
-                description={res.post_view.post.body}
+                description={
+                  article
+                    ? res.post_view.post.body?.split("\n")[0]
+                    : res.post_view.post.body
+                }
               />
               <PostListing
+                article={article}
                 post_view={res.post_view}
                 crossPosts={res.cross_posts}
                 showBody
@@ -577,51 +587,75 @@ export class Post extends Component<PostRouteProps, PostState> {
                 onHidePost={this.handleHidePost}
                 onScrollIntoCommentsClick={this.handleScrollIntoCommentsClick}
               />
-              <div ref={this.commentSectionRef} className="mb-2" />
+              <div
+                ref={this.commentSectionRef}
+                className={article ? "pp-discussion" : "mb-2"}
+              >
+                {article && <h2>Comments ({res.post_view.counts.comments})</h2>}
 
-              {/* Only show the top level comment form if its not a context view */}
-              {!(
-                getCommentIdFromProps(this.props) ||
-                res.post_view.banned_from_community
-              ) && (
-                <CommentForm
-                  key={
-                    this.context.router.history.location.key +
-                    this.state.lastCreatedCommentId
-                    // reset on new location, otherwise <Prompt /> stops working
-                  }
-                  node={res.post_view.post.id}
-                  disabled={res.post_view.post.locked}
-                  allLanguages={siteRes.all_languages}
-                  siteLanguages={siteRes.discussion_languages}
-                  containerClass="post-comment-container"
-                  onUpsertComment={this.handleCreateToplevelComment}
-                />
-              )}
-              <div className="d-block d-md-none">
-                <button
-                  className="btn btn-secondary d-inline-block mb-2 me-3"
-                  onClick={linkEvent(this, this.handleShowSidebarMobile)}
-                >
-                  {I18NextService.i18n.t("sidebar")}{" "}
-                  <Icon
-                    icon={
-                      this.state.showSidebarMobile
-                        ? `minus-square`
-                        : `plus-square`
-                    }
-                    classes="icon-inline"
-                  />
-                </button>
-                {this.state.showSidebarMobile && this.sidebar()}
+                {/* Only show the top level comment form if its not a context view */}
+                {!(
+                  getCommentIdFromProps(this.props) ||
+                  res.post_view.banned_from_community
+                ) &&
+                  (article && !UserService.Instance.myUserInfo ? (
+                    !res.post_view.post.locked && (
+                      <a
+                        className="pp-reply-login"
+                        href={"/login?prev=/post/" + res.post_view.post.id}
+                      >
+                        {glyph("chat")}Log in to join the discussion
+                      </a>
+                    )
+                  ) : (
+                    <CommentForm
+                      key={
+                        this.context.router.history.location.key +
+                        this.state.lastCreatedCommentId
+                        // reset on new location, otherwise <Prompt /> stops working
+                      }
+                      node={res.post_view.post.id}
+                      disabled={res.post_view.post.locked}
+                      allLanguages={siteRes.all_languages}
+                      siteLanguages={siteRes.discussion_languages}
+                      containerClass="post-comment-container"
+                      onUpsertComment={this.handleCreateToplevelComment}
+                    />
+                  ))}
+                {!article && (
+                  <div className="d-block d-md-none">
+                    <button
+                      className="btn btn-secondary d-inline-block mb-2 me-3"
+                      onClick={linkEvent(this, this.handleShowSidebarMobile)}
+                    >
+                      {I18NextService.i18n.t("sidebar")}{" "}
+                      <Icon
+                        icon={
+                          this.state.showSidebarMobile
+                            ? `minus-square`
+                            : `plus-square`
+                        }
+                        classes="icon-inline"
+                      />
+                    </button>
+                    {this.state.showSidebarMobile && this.sidebar()}
+                  </div>
+                )}
+                {(!article || res.post_view.counts.comments > 1) &&
+                  this.sortRadios()}
+                {this.props.view === CommentViewType.Tree &&
+                  this.commentsTree()}
+                {this.props.view === CommentViewType.Flat &&
+                  this.commentsFlat()}
               </div>
-              {this.sortRadios()}
-              {this.props.view === CommentViewType.Tree && this.commentsTree()}
-              {this.props.view === CommentViewType.Flat && this.commentsFlat()}
             </div>
-            <aside className="d-none d-md-block col-md-4 col-lg-3">
-              {this.sidebar()}
-            </aside>
+            {article ? (
+              moreStories([])
+            ) : (
+              <aside className="d-none d-md-block col-md-4 col-lg-3">
+                {this.sidebar()}
+              </aside>
+            )}
           </div>
         );
       }
@@ -629,6 +663,10 @@ export class Post extends Component<PostRouteProps, PostState> {
   }
 
   render() {
+    if (this.state.postRes.state === "success") {
+      const article = neighborArticle(this.state.postRes.data.post_view);
+      if (article) return this.renderPostRes(article);
+    }
     return <div className="post container-lg">{this.renderPostRes()}</div>;
   }
 

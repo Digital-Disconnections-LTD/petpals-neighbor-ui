@@ -1,6 +1,8 @@
 import { Component } from "inferno";
 import { NavLink } from "inferno-router";
 import { GetSiteResponse } from "lemmy-js-client";
+import { amAdmin } from "@utils/roles";
+import { UserService } from "../../services";
 import { I18NextService } from "../../services";
 
 interface FooterProps {
@@ -16,11 +18,13 @@ export class Footer extends Component<FooterProps, any> {
     return (
       <footer className="app-footer container-lg py-3">
         <ul className="nav justify-content-center align-items-center small">
-          <li className="nav-item">
-            <NavLink className="nav-link" to="/modlog">
-              {I18NextService.i18n.t("modlog")}
-            </NavLink>
-          </li>
+          {(amAdmin() || UserService.Instance.moderatesSomething) && (
+            <li className="nav-item">
+              <NavLink className="nav-link" to="/modlog">
+                {I18NextService.i18n.t("modlog")}
+              </NavLink>
+            </li>
+          )}
           {this.props.site?.site_view.local_site.legal_information && (
             <li className="nav-item">
               <NavLink className="nav-link" to="/legal">

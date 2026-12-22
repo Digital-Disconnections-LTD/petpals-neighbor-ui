@@ -1,4 +1,6 @@
-import { rail, bubble } from "../home/neighbor";
+import { GroupJoin } from "./group-join";
+import { amAdmin, amMod } from "@utils/roles";
+import { feedToolbar, rail, bubble } from "../home/neighbor";
 import {
   commentsToFlatNodes,
   communityRSSUrl,
@@ -420,10 +422,7 @@ export class Community extends Component<CommunityRouteProps, State> {
         {rail(this.props.match.params.name)}
         <div className="pp-main" ref={this.mainContentRef}>
           {this.renderCommunity()}
-          <details className="pp-group-filter">
-            <summary>Filters</summary>
-            {this.selects()}
-          </details>
+          {feedToolbar(this.props.sort, this.handleSortChange, this.selects())}
           {this.listings()}
           <PaginatorCursor
             nextPage={this.getNextPage}
@@ -584,6 +583,28 @@ export class Community extends Component<CommunityRouteProps, State> {
           {community?.posting_restricted_to_mods && (
             <Icon icon="lock" inline classes="text-danger fs-4 ms-2" />
           )}
+          {res &&
+            community &&
+            !res.community_view.banned_from_community &&
+            !community.deleted &&
+            !community.removed && (
+              <div className="pp-group-actions">
+                {(!community.posting_restricted_to_mods ||
+                  amMod(community.id) ||
+                  amAdmin()) && (
+                  <a
+                    className="pp-create"
+                    href={"/create_post?communityId=" + community.id}
+                  >
+                    + Create post
+                  </a>
+                )}
+                <GroupJoin
+                  community={community}
+                  subscribed={res.community_view.subscribed}
+                />
+              </div>
+            )}
         </div>
       </div>
     );

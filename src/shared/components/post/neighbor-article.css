@@ -1,0 +1,75 @@
+.pp-article {
+  color: var(--bs-body-color);
+  font-size: 1.075rem;
+  line-height: 1.62;
+}
+.pp-article .pp-article-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: inherit;
+  font-size: 0.95rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+.pp-article h1 {
+  font: 760 clamp(1.72rem, 3.1vw, 2.55rem)/1.13 var(--type, system-ui);
+  letter-spacing: -0.035em;
+  margin-block: 0.8rem;
+  text-wrap: pretty;
+}
+.pp-article figure {
+  margin: 1.2rem 0 1rem;
+}
+.pp-article figure img {
+  display: block;
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  border-radius: 1rem;
+}
+.pp-article figcaption,
+.pp-article .pp-byline,
+.pp-article .pp-citation {
+  color: var(--sub, var(--bs-secondary-color));
+  font-size: 0.91rem;
+  line-height: 1.5;
+}
+.pp-article figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.82rem;
+}
+.pp-article figcaption a {
+  color: inherit;
+}
+.pp-article .pp-citation svg {
+  width: 1em;
+  height: 1em;
+}
+.pp-article .pp-citation a {
+  font-weight: 650;
+}
+.pp-discussion {
+  margin-top: 1rem;
+  border-top: 1px solid var(--rule, var(--bs-border-color));
+  padding-block: 1.2rem;
+}
+.pp-discussion h2 {
+  font: 720 1.25rem/1.25 var(--type, system-ui);
+}
+.pp-discussion .pp-reply-login {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  gap: 0.65rem;
+  margin-block: 0.8rem;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--rule, var(--bs-border-color));
+  border-radius: 2rem;
+  font-size: 0.98rem;
+  color: inherit;
+  text-decoration: none;
+}
+.pp-discussion .pp-reply-login:hover {
+  background: var(--over, var(--bs-secondary-bg));
+}

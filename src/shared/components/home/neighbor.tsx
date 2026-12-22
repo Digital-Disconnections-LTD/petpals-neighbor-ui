@@ -1,5 +1,6 @@
 // PetPals Neighbor, adapted from the December 2026 public story shell.
-import { PostView } from "lemmy-js-client";
+import { PostView, SortType } from "lemmy-js-client";
+import { InfernoNode } from "inferno";
 import { UserService } from "../../services";
 const icons: Record<string, string> = {
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
@@ -67,6 +68,89 @@ export function savedUrl() {
     ? "/u/" + user.local_user_view.person.name + "?view=Saved"
     : "/login";
 }
+const feedRanks: [SortType, string][] = [
+  ["Active", "Trending"],
+  ["New", "Latest"],
+  ["Hot", "Hot"],
+  ["TopDay", "Top"],
+  ["Controversial", "Controversial"],
+];
+
+export function feedToolbar(
+  sort: SortType,
+  change: (sort: SortType) => void,
+  filters: InfernoNode,
+  listing?: string,
+) {
+  const following = listing === "Subscribed";
+  const scopeUrl = (scope: string) =>
+    "/?" + new URLSearchParams({ listingType: scope, sort });
+  return (
+    <div className="pp-feed-controls">
+      {listing !== undefined && (
+        <nav aria-label="Choose feed" className="pp-feed-scope">
+          <a
+            aria-current={!following ? "page" : undefined}
+            href={scopeUrl("All")}
+          >
+            For You
+          </a>
+          <a
+            aria-current={following ? "page" : undefined}
+            href={
+              UserService.Instance.myUserInfo
+                ? scopeUrl("Subscribed")
+                : "/login?prev=" + encodeURIComponent(scopeUrl("Subscribed"))
+            }
+          >
+            Following
+          </a>
+        </nav>
+      )}
+      <nav className="pp-tools pp-ranks" aria-label="Post order">
+        <div className="pp-rank-choices">
+          {feedRanks.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={
+                value === sort || (value === "TopDay" && sort.startsWith("Top"))
+              }
+              onClick={() => change(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <select
+          className="pp-rank-mobile"
+          aria-label="Sort posts"
+          value={sort}
+          onChange={event =>
+            change((event.target as HTMLSelectElement).value as SortType)
+          }
+        >
+          {feedRanks.map(([value, label]) => (
+            <option value={value} key={value}>
+              {label}
+            </option>
+          ))}
+          {!feedRanks.some(([value]) => value === sort) && (
+            <option value={sort}>{sort}</option>
+          )}
+        </select>
+        <a href={savedUrl()} className="pp-saved">
+          {glyph("save")}Saved
+        </a>
+        <details className="pp-filter">
+          <summary aria-label="More feed options">Filters</summary>
+          {filters}
+        </details>
+      </nav>
+    </div>
+  );
+}
+
 export function rail(active = "") {
   const user = UserService.Instance.myUserInfo;
   return (
@@ -79,6 +163,9 @@ export function rail(active = "") {
       <a href={savedUrl()}>{glyph("save")}Saved</a>
       <a href="https://app.petpalsfinder.com/neighbor">
         {glyph("phone")}Open Neighbor app
+      </a>
+      <a href="https://apps.apple.com/us/app/petpals-neighbor/id6849741117">
+        {glyph("phone")}Get on the App Store
       </a>
       <a href="https://play.google.com/store/apps/details?id=com.petpals.neighbor">
         {glyph("download")}Get on Google Play

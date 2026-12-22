@@ -9,6 +9,8 @@ import AuthGuard from "../common/auth-guard";
 import ErrorGuard from "../common/error-guard";
 import { ErrorPage } from "./error-page";
 import { Footer } from "./footer";
+import { rail } from "../home/neighbor";
+import "./neighbor-pages.scss";
 import { Navbar } from "./navbar";
 import "./styles.scss";
 import { Theme } from "./theme";
@@ -20,6 +22,24 @@ function handleJumpToContent(app: App, event: any) {
   event.preventDefault();
   app.contentRef.current?.focus();
 }
+
+// These screens share the same navigation as the feed. Posts and communities
+// provide their own contextual rail and discussion layout.
+const utilityRoutes = new Set([
+  "/communities",
+  "/search",
+  "/u/:username",
+  "/settings",
+  "/inbox",
+  "/reports",
+  "/create_post",
+  "/create_community",
+  "/create_private_message/:recipient_id",
+  "/login",
+  "/signup",
+  "/legal",
+  "/modlog/:communityId?",
+]);
 
 export default class App extends Component<any, any> {
   private isoData: IsoDataOptionalSite = setIsoData(this.context);
@@ -69,22 +89,32 @@ export default class App extends Component<any, any> {
           // navigating to itself. This is usesful to e.g. reset forms.
           const key = mountedSameRouteNavKey ?? routeProps.location.key;
 
+          const body = (
+            <div tabIndex={-1} ref={this.contentRef}>
+              {RouteComponent &&
+                (isAuthPath(path ?? "") ? (
+                  <AuthGuard {...routeProps}>
+                    <RouteComponent key={key} {...queryProps} />
+                  </AuthGuard>
+                ) : isAnonymousPath(path ?? "") ? (
+                  <AnonymousGuard>
+                    <RouteComponent key={key} {...queryProps} />
+                  </AnonymousGuard>
+                ) : (
+                  <RouteComponent key={key} {...queryProps} />
+                ))}
+            </div>
+          );
           return (
             <ErrorGuard>
-              <div tabIndex={-1} ref={this.contentRef}>
-                {RouteComponent &&
-                  (isAuthPath(path ?? "") ? (
-                    <AuthGuard {...routeProps}>
-                      <RouteComponent key={key} {...queryProps} />
-                    </AuthGuard>
-                  ) : isAnonymousPath(path ?? "") ? (
-                    <AnonymousGuard>
-                      <RouteComponent key={key} {...queryProps} />
-                    </AnonymousGuard>
-                  ) : (
-                    <RouteComponent key={key} {...queryProps} />
-                  ))}
-              </div>
+              {utilityRoutes.has(path ?? "") ? (
+                <div className="pp-grid pp-utility">
+                  {rail()}
+                  <section className="pp-utility-content">{body}</section>
+                </div>
+              ) : (
+                body
+              )}
             </ErrorGuard>
           );
         }}

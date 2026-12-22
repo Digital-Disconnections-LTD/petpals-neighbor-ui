@@ -1,3 +1,4 @@
+import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
 import { canShare, share } from "@utils/browser";
@@ -68,7 +69,7 @@ type PostListingState = {
 };
 
 interface PostListingProps {
-  article?: JSX.Element;
+  article?: import("inferno").InfernoNode;
   post_view: PostView;
   crossPosts?: PostView[];
   moderators?: CommunityModeratorView[];
@@ -826,13 +827,13 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
               timeZone: "UTC",
             })}
           </time>
-          <a
-            className="pp-next"
-            aria-label={"More in " + c.title}
-            href={"/c/" + c.name}
-          >
-            {glyph("angle")}
-          </a>
+          {this.props.showCommunity && (
+            <GroupJoin
+              community={c}
+              subscribed={this.postView.subscribed}
+              compact
+            />
+          )}
         </div>
         {story && safe ? (
           <h2>
