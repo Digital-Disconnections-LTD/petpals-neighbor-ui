@@ -1,4 +1,5 @@
-import { directVideo, InlineVideo } from "./inline-video";
+import { directMedia } from "./direct-media";
+import { InlineVideo } from "./inline-video";
 import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
@@ -180,9 +181,10 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
   render() {
     const post = this.postView.post;
-    const video = directVideo(
+    const media = directMedia(
       this.postView,
       !!this.props.hideImage || !!this.isoData.showAdultConsentModal,
+      !!this.props.showBody,
     );
 
     return (
@@ -191,8 +193,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
           <>
             {this.props.article ?? (
               <>
-                {this.listing(video)}
-                {!video &&
+                {this.listing(media)}
+                {!media &&
                   this.state.imageExpanded &&
                   !this.props.hideImage &&
                   this.img}
@@ -200,10 +202,10 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
                   post.url &&
                   isMagnetLink(post.url) &&
                   this.torrentHelp()}
-                {!video && this.showBody && post.url && post.embed_title && (
+                {!media && this.showBody && post.url && post.embed_title && (
                   <MetadataCard post={post} />
                 )}
-                {!video && this.showBody && this.videoBlock}
+                {!media && this.showBody && this.videoBlock}
                 {this.showBody && this.body()}
               </>
             )}
@@ -783,7 +785,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  listing(video?: string) {
+  listing(media?: ReturnType<typeof directMedia>) {
+    const video = media?.video;
     const { post: p, community: c, creator } = this.postView;
     const story = storyPath(this.postView);
     const detail = `/post/${p.id}`;
@@ -806,7 +809,18 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         <article className="pp-detail">
           {this.createdLine()}
           {this.postTitleLine()}
-          {player || (!story && p.url && this.thumbnail())}
+          {media?.image ? (
+            <a
+              className="pp-direct-image"
+              href={media.image}
+              rel={relTags}
+              target={this.linkTarget}
+            >
+              <PictrsImage src={media.image} alt={p.alt_text || p.name} />
+            </a>
+          ) : (
+            player || (!story && p.url && this.thumbnail())
+          )}
           {this.duplicatesLine()}
         </article>
       );

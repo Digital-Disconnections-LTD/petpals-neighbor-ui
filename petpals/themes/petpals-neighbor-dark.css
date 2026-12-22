@@ -881,7 +881,6 @@ main:has(> .pp-grid) {
   }
 }
 .pp-join,
-.pp-thread .pp-thread-group a.pp-join,
 .pp-meta .pp-join,
 .pp-group-actions .pp-join {
   margin-left: auto;
@@ -896,6 +895,9 @@ main:has(> .pp-grid) {
   align-items: center;
   text-decoration: none;
   cursor: pointer;
+}
+.pp-thread-group a.pp-join {
+  color: #07151d;
 }
 .pp-group-actions {
   display: flex;

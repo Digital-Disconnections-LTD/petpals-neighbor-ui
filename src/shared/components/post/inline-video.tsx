@@ -1,33 +1,5 @@
 import { Component, createRef } from "inferno";
-import type { PostView } from "lemmy-js-client";
 import "./inline-video.css";
-
-// The original link is the media source. An embed URL may point to a player page.
-export function directVideo({ post, community }: PostView, hideMedia: boolean) {
-  if (
-    hideMedia ||
-    !post.url ||
-    post.removed ||
-    post.deleted ||
-    post.nsfw ||
-    community.nsfw ||
-    community.removed ||
-    community.deleted
-  )
-    return;
-  try {
-    const url = new URL(post.url);
-    if (url.protocol !== "https:" || url.username || url.password) return;
-    if (
-      /\.(mp4|webm|m4v|mov|ogv)$/i.test(url.pathname) ||
-      /^video\//i.test(post.url_content_type || "")
-    )
-      return post.url;
-  } catch {
-    // Keep malformed links out of the player.
-  }
-  return undefined;
-}
 
 interface Props {
   src: string;
