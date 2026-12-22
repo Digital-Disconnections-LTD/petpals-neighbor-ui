@@ -1,3 +1,4 @@
+import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
 import { canShare, share } from "@utils/browser";
 import { getExternalHost, getHttpBase } from "@utils/env";
@@ -43,7 +44,7 @@ import { Icon } from "../common/icon";
 import { MomentTime } from "../common/moment-time";
 import { PictrsImage } from "../common/pictrs-image";
 import { UserBadges } from "../common/user-badges";
-import { VoteButtons, VoteButtonsCompact } from "../common/vote-buttons";
+import { VoteButtonsCompact } from "../common/vote-buttons";
 import { CommunityLink } from "../community/community-link";
 import { PersonListing } from "../person/person-listing";
 import { MetadataCard } from "./metadata-card";
@@ -67,6 +68,7 @@ type PostListingState = {
 };
 
 interface PostListingProps {
+  article?: JSX.Element;
   post_view: PostView;
   crossPosts?: PostView[];
   moderators?: CommunityModeratorView[];
@@ -151,7 +153,10 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       const { auto_expand, blur_nsfw } =
         UserService.Instance.myUserInfo.local_user_view.local_user;
       this.setState({
-        imageExpanded: auto_expand && !(blur_nsfw && this.postView.post.nsfw),
+        imageExpanded:
+          !!this.props.showBody &&
+          auto_expand &&
+          !(blur_nsfw && this.postView.post.nsfw),
       });
     }
 
@@ -178,17 +183,22 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       <div className="post-listing mt-2">
         {!this.state.showEdit ? (
           <>
-            {this.listing()}
-            {this.state.imageExpanded && !this.props.hideImage && this.img}
-            {this.showBody &&
-              post.url &&
-              isMagnetLink(post.url) &&
-              this.torrentHelp()}
-            {this.showBody && post.url && post.embed_title && (
-              <MetadataCard post={post} />
+            {this.props.article ?? (
+              <>
+                {this.listing()}
+                {this.state.imageExpanded && !this.props.hideImage && this.img}
+                {this.showBody &&
+                  post.url &&
+                  isMagnetLink(post.url) &&
+                  this.torrentHelp()}
+                {this.showBody && post.url && post.embed_title && (
+                  <MetadataCard post={post} />
+                )}
+                {this.showBody && this.videoBlock}
+                {this.showBody && this.body()}
+              </>
             )}
-            {this.showBody && this.videoBlock}
-            {this.showBody && this.body()}
+            {this.props.showBody && this.commentsLine()}
           </>
         ) : (
           <PostForm
@@ -495,15 +505,6 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             )}
           </h1>
 
-          {/**
-           * If there is (a) a URL and an embed title, or (b) a post body, and
-           * we were not told to show the body by the parent component, show the
-           * MetadataCard/body toggle.
-           */}
-          {!this.props.showBody &&
-            ((post.url && post.embed_title) || post.body) &&
-            this.showPreviewButton()}
-
           {post.removed && (
             <small className="ms-2 badge text-bg-secondary">
               {I18NextService.i18n.t("removed")}
@@ -556,7 +557,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             </small>
           )}
         </div>
-        {url && this.urlLine()}
+        {this.props.showBody && url && this.urlLine()}
       </>
     );
   }
@@ -616,7 +617,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  commentsLine(mobile = false) {
+  commentsLine() {
     const {
       admins,
       moderators,
@@ -626,50 +627,69 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       voteDisplayMode,
     } = this.props;
     const {
-      post: { ap_id, id, body },
+      post: { id, body },
       my_vote,
       counts,
     } = this.postView;
 
     return (
-      <div className="d-flex align-items-center justify-content-start flex-wrap text-muted">
+      <div className="pp-actions">
+        {this.isInteractable &&
+          (UserService.Instance.myUserInfo ? (
+            <span className="pp-votes">
+              <VoteButtonsCompact
+                voteContentType={VoteContentType.Post}
+                id={id}
+                onVote={onPostVote}
+                counts={counts}
+                enableDownvotes={enableDownvotes}
+                voteDisplayMode={voteDisplayMode}
+                myVote={my_vote}
+              />
+            </span>
+          ) : (
+            <a
+              className="pp-guest-vote"
+              href={"/login?prev=/post/" + id}
+              aria-label="Log in to vote"
+            >
+              {glyph("up")}
+              {counts.score || "Vote"}
+              {enableDownvotes && glyph("down")}
+            </a>
+          ))}
         {this.commentsButton}
-        {canShare() && (
-          <button
-            className="btn btn-sm btn-link btn-animate text-muted py-0"
-            onClick={linkEvent(this, this.handleShare)}
-            type="button"
-          >
-            <Icon icon="share" inline />
-          </button>
-        )}
-        <Link
-          className="btn btn-link btn-animate text-muted"
-          to={`/post/${id}`}
-          title={I18NextService.i18n.t("link")}
+        <button
+          type="button"
+          aria-label="Share"
+          onClick={linkEvent(this, this.handleShare)}
         >
-          <Icon icon="link" classes="icon-inline" />
-        </Link>
-        <a
-          className="btn btn-sm btn-link btn-animate text-muted py-0"
-          title={I18NextService.i18n.t("link")}
-          href={ap_id}
-        >
-          <Icon icon="fedilink" inline />
-        </a>
-        {mobile && this.isInteractable && (
-          <VoteButtonsCompact
-            voteContentType={VoteContentType.Post}
-            id={id}
-            onVote={onPostVote}
-            counts={counts}
-            enableDownvotes={enableDownvotes}
-            voteDisplayMode={voteDisplayMode}
-            myVote={my_vote}
-          />
-        )}
-
-        {showBody && body && this.viewSourceButton}
+          {glyph("share")}
+          <span>Share</span>
+        </button>
+        {this.isInteractable &&
+          (UserService.Instance.myUserInfo ? (
+            <button
+              type="button"
+              className="pp-save"
+              aria-label={this.postView.saved ? "Unsave" : "Save"}
+              aria-pressed={this.postView.saved}
+              onClick={this.handleSavePost}
+            >
+              {glyph("save")}
+              <span>{this.postView.saved ? "Saved" : "Save"}</span>
+            </button>
+          ) : (
+            <a
+              href={"/login?prev=/post/" + id}
+              className="pp-save"
+              aria-label="Log in to save"
+            >
+              {glyph("save")}
+              <span>Save</span>
+            </a>
+          ))}
+        {showBody && body && !this.props.article && this.viewSourceButton}
 
         {UserService.Instance.myUserInfo && this.isInteractable && (
           <PostActionDropdown
@@ -717,14 +737,14 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
     return (
       <Link
-        className="btn btn-link btn-sm text-muted ps-0"
+        className="pp-comment"
         title={title}
         to={`/post/${pv.post.id}?scrollToComments=true`}
         data-tippy-content={title}
         onClick={this.props.onScrollIntoCommentsClick}
       >
-        <Icon icon="message-square" classes="me-1" inline />
-        {pv.counts.comments}
+        {glyph("chat")}
+        {pv.counts.comments || "Comment"}
         {this.unreadCount && (
           <>
             {" "}
@@ -761,83 +781,104 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  mobileThumbnail() {
-    return (
-      <div className="row">
-        <div className="col-9">{this.postTitleLine()}</div>
-        <div className="col-3 mobile-thumbnail-container">
-          {/* Post thumbnail */}
-          {this.thumbnail()}
-        </div>
-      </div>
-    );
-  }
-
-  showPreviewButton() {
-    return (
-      <button
-        type="button"
-        className="btn btn-sm btn-link link-dark link-opacity-75 link-opacity-100-hover py-0 align-baseline"
-        onClick={linkEvent(this, this.handleShowBody)}
-      >
-        <Icon
-          icon={!this.state.showBody ? "plus-square" : "minus-square"}
-          classes="icon-inline"
-        />
-      </button>
-    );
-  }
-
   listing() {
+    const { post: p, community: c, creator } = this.postView;
+    const story = storyPath(this.postView);
+    const safe =
+      !p.nsfw && !c.nsfw && !p.removed && !p.deleted && !this.props.hideImage;
+    const photo = safe && p.thumbnail_url;
+    const preview = safe && p.body?.split("\n")[0];
+    const credit =
+      story && p.body?.match(/· \[([^\]]+)\]\(<(https:\/\/[^>]+)>\)/);
+    if (this.props.showBody)
+      return (
+        <article className="pp-detail">
+          {this.createdLine()}
+          {this.postTitleLine()}
+          {!story && p.url && this.thumbnail()}
+          {this.duplicatesLine()}
+        </article>
+      );
     return (
-      <>
-        {/* The mobile view*/}
-        <div className="d-block d-sm-none">
-          <article className="row post-container">
-            <div className="col-12">
-              {this.createdLine()}
-
-              {/* If it has a thumbnail, do a right aligned thumbnail */}
-              {this.mobileThumbnail()}
-
-              {this.commentsLine(true)}
-              {this.duplicatesLine()}
-            </div>
-          </article>
+      <article className="pp-post">
+        <div className="pp-meta">
+          <a href={"/c/" + c.name}>
+            {bubble(c.name)}p/{c.title}
+          </a>
+          {!story && (
+            <>
+              <span>·</span>
+              <PersonListing person={creator} />
+              <UserBadges
+                isMod={this.postView.creator_is_moderator}
+                isBannedFromCommunity={
+                  this.postView.creator_banned_from_community
+                }
+              />
+            </>
+          )}
+          <span>·</span>
+          <time dateTime={p.published}>
+            {new Date(p.published).toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "UTC",
+            })}
+          </time>
+          <a
+            className="pp-next"
+            aria-label={"More in " + c.title}
+            href={"/c/" + c.name}
+          >
+            {glyph("angle")}
+          </a>
         </div>
-
-        {/* The larger view*/}
-        <div className="d-none d-sm-block">
-          <article className="row post-container">
-            {this.isInteractable && (
-              <div className="col flex-grow-0">
-                <VoteButtons
-                  voteContentType={VoteContentType.Post}
-                  id={this.postView.post.id}
-                  onVote={this.props.onPostVote}
-                  enableDownvotes={this.props.enableDownvotes}
-                  voteDisplayMode={this.props.voteDisplayMode}
-                  counts={this.postView.counts}
-                  myVote={this.postView.my_vote}
-                />
-              </div>
-            )}
-            <div className="col flex-grow-1">
-              <div className="row">
-                <div className="col flex-grow-0 px-0">
-                  <div className="">{this.thumbnail()}</div>
-                </div>
-                <div className="col flex-grow-1">
-                  {this.postTitleLine()}
-                  {this.createdLine()}
-                  {this.commentsLine()}
-                  {this.duplicatesLine()}
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </>
+        {story && safe ? (
+          <h2>
+            <a href={story}>{p.name}</a>
+          </h2>
+        ) : (
+          this.postTitleLine()
+        )}
+        {photo ? (
+          <a
+            href={story || "/post/" + p.id}
+            className="pp-shot"
+            aria-label={"Read " + p.name}
+          >
+            <img
+              src={photo}
+              loading="lazy"
+              alt={
+                p.alt_text ||
+                (story && p.body?.match(/!\[([^\]]*)\]/)?.[1]) ||
+                ""
+              }
+            />
+          </a>
+        ) : (
+          !safe &&
+          !p.removed &&
+          !p.deleted &&
+          p.thumbnail_url &&
+          this.thumbnail()
+        )}
+        {preview && (
+          <a href={story || "/post/" + p.id} className="pp-preview">
+            {story ? preview.split(/(?<=[.!?])\s/)[0] : preview}
+          </a>
+        )}
+        {credit ? (
+          <a href={credit[2]} rel="noreferrer" className="pp-credit">
+            {credit[1]} {glyph("out")}
+          </a>
+        ) : (
+          this.urlLine()
+        )}
+        {this.commentsLine()}
+        {this.duplicatesLine()}
+      </article>
     );
   }
 
@@ -883,6 +924,18 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
 
   handleShare(i: PostListing) {
     const { name, body, id } = i.postView.post;
+    if (!canShare()) {
+      const link = getHttpBase() + "/post/" + id;
+      if (!navigator.clipboard) {
+        window.prompt("Copy link", link);
+        return;
+      }
+      navigator.clipboard.writeText(link).then(
+        () => toast("Link copied"),
+        () => window.prompt("Copy link", link),
+      );
+      return;
+    }
     share({
       title: name,
       text: body?.slice(0, 50),

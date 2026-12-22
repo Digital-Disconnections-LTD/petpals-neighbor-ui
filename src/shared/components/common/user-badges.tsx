@@ -45,7 +45,6 @@ export class UserBadges extends Component<UserBadgesProps> {
         this.props.isDeleted ||
         this.props.isPostCreator ||
         this.props.isMod ||
-        this.props.isAdmin ||
         this.props.isBot) && (
         <span
           className={classNames(
@@ -100,15 +99,6 @@ export class UserBadges extends Component<UserBadgesProps> {
                 label: I18NextService.i18n.t("mod"),
                 tooltip: I18NextService.i18n.t("mod"),
                 classes: "text-primary border border-primary",
-              })}
-            </span>
-          )}
-          {this.props.isAdmin && (
-            <span className="col">
-              {getRoleLabelPill({
-                label: I18NextService.i18n.t("admin"),
-                tooltip: I18NextService.i18n.t("admin"),
-                classes: "text-danger border border-danger",
               })}
             </span>
           )}

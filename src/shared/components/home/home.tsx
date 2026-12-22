@@ -1,3 +1,4 @@
+import { rail, moreStories, glyph, savedUrl } from "./neighbor";
 import {
   commentsToFlatNodes,
   editComment,
@@ -6,7 +7,6 @@ import {
   enableDownvotes,
   enableNsfw,
   getDataTypeString,
-  myAuth,
   postToCommentSortType,
   setIsoData,
   showLocal,
@@ -16,16 +16,12 @@ import {
 import {
   getQueryParams,
   getQueryString,
-  getRandomFromList,
   resourcesSettled,
 } from "@utils/helpers";
 import { scrollMixin } from "../mixins/scroll-mixin";
 import type { QueryParams, StringBoolean } from "@utils/types";
 import { RouteDataResponse } from "@utils/types";
-import { NoOptionI18nKeys } from "i18next";
-import { Component, InfernoNode, MouseEventHandler, linkEvent } from "inferno";
-import { T } from "inferno-i18next-dess";
-import { Link } from "inferno-router";
+import { Component, InfernoNode } from "inferno";
 import {
   AddAdmin,
   AddModToCommunity,
@@ -77,7 +73,6 @@ import {
   DataType,
   InitialFetchRequest,
 } from "../../interfaces";
-import { mdToHtml } from "../../markdown";
 import { FirstLoadService, I18NextService, UserService } from "../../services";
 import {
   EMPTY_REQUEST,
@@ -94,9 +89,7 @@ import { HtmlTags } from "../common/html-tags";
 import { Icon } from "../common/icon";
 import { ListingTypeSelect } from "../common/listing-type-select";
 import { SortSelect } from "../common/sort-select";
-import { CommunityLink } from "../community/community-link";
 import { PostListings } from "../post/post-listings";
-import { SiteSidebar } from "./site-sidebar";
 import { PaginatorCursor } from "../common/paginator-cursor";
 import { getHttpBaseInternal } from "../../utils/env";
 import {
@@ -107,15 +100,12 @@ import { RouteComponentProps } from "inferno-router/dist/Route";
 import { IRoutePropsWithFetch } from "../../routes";
 import PostHiddenSelect from "../common/post-hidden-select";
 import { isBrowser, snapToTop } from "@utils/browser";
-import { DonationDialog } from "./donation_dialog";
 
 interface HomeState {
   postsRes: RequestState<GetPostsResponse>;
   commentsRes: RequestState<GetCommentsResponse>;
-  showSubscribedMobile: boolean;
-  showSidebarMobile: boolean;
-  subscribedCollapsed: boolean;
-  tagline?: string;
+  photos: boolean;
+
   siteRes: GetSiteResponse;
   isIsomorphic: boolean;
 }
@@ -147,8 +137,6 @@ function getRss(listingType: ListingType, sort: SortType) {
       break;
     }
     case "Subscribed": {
-      const auth = myAuth();
-      rss = auth ? `/feeds/front/${auth}.xml${queryString}` : undefined;
       break;
     }
   }
@@ -213,24 +201,6 @@ export function getHomeQueryParams(
   );
 }
 
-const MobileButton = ({
-  textKey,
-  show,
-  onClick,
-}: {
-  textKey: NoOptionI18nKeys;
-  show: boolean;
-  onClick: MouseEventHandler<HTMLButtonElement>;
-}) => (
-  <button
-    className="btn btn-secondary d-inline-block mb-2 me-3"
-    onClick={onClick}
-  >
-    {I18NextService.i18n.t(textKey)}{" "}
-    <Icon icon={show ? `minus-square` : `plus-square`} classes="icon-inline" />
-  </button>
-);
-
 type HomePathProps = Record<string, never>;
 type HomeRouteProps = RouteComponentProps<HomePathProps> & HomeProps;
 export type HomeFetchConfig = IRoutePropsWithFetch<
@@ -247,9 +217,7 @@ export class Home extends Component<HomeRouteProps, HomeState> {
     postsRes: EMPTY_REQUEST,
     commentsRes: EMPTY_REQUEST,
     siteRes: this.isoData.site_res,
-    showSubscribedMobile: false,
-    showSidebarMobile: false,
-    subscribedCollapsed: false,
+    photos: false,
     isIsomorphic: false,
   };
 
@@ -311,10 +279,6 @@ export class Home extends Component<HomeRouteProps, HomeState> {
         isIsomorphic: true,
       };
     }
-
-    this.state.tagline = getRandomFromList(
-      this.state?.siteRes?.taglines ?? [],
-    )?.content;
   }
 
   async componentWillMount() {
@@ -388,186 +352,64 @@ export class Home extends Component<HomeRouteProps, HomeState> {
   }
 
   render() {
-    const {
-      tagline,
-      siteRes: {
-        site_view: {
-          local_site: { site_setup },
-        },
-      },
-    } = this.state;
-
+    const { postsRes, siteRes, photos } = this.state;
     return (
-      <div className="home container-lg">
+      <div className="home pp-grid">
         <HtmlTags
           title={this.documentTitle}
           path={this.context.router.route.match.url}
         />
-        {site_setup && (
-          <div className="row">
-            <div className="col-12 col-md-8 col-lg-9">
-              <DonationDialog site={this.state.siteRes} />
-              {tagline && (
-                <div
-                  id="tagline"
-                  dangerouslySetInnerHTML={mdToHtml(tagline, () =>
-                    this.forceUpdate(),
-                  )}
-                ></div>
-              )}
-              <div className="d-block d-md-none">{this.mobileView}</div>
-              {this.posts}
-            </div>
-            <aside className="d-none d-md-block col-md-4 col-lg-3">
-              {this.mySidebar}
-            </aside>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  get hasFollows(): boolean {
-    const mui = UserService.Instance.myUserInfo;
-    return !!mui && mui.follows.length > 0;
-  }
-
-  get mobileView() {
-    const {
-      siteRes: {
-        site_view: { counts, site },
-        admins,
-      },
-      showSubscribedMobile,
-      showSidebarMobile,
-    } = this.state;
-
-    return (
-      <div className="row">
-        <div className="col-12">
-          {this.hasFollows && (
-            <MobileButton
-              textKey="subscribed"
-              show={showSubscribedMobile}
-              onClick={linkEvent(this, this.handleShowSubscribedMobile)}
+        {rail("home")}
+        <div className="pp-main">
+          <h1 className="visually-hidden">PetPals Neighbor</h1>
+          <a
+            className="pp-founder"
+            href="https://petpalsfinder.com/neighbor?founders=1"
+          >
+            <img
+              src="/assets/founding-member.png"
+              width="34"
+              height="34"
+              alt=""
             />
-          )}
-          <MobileButton
-            textKey="sidebar"
-            show={showSidebarMobile}
-            onClick={linkEvent(this, this.handleShowSidebarMobile)}
-          />
-          {showSidebarMobile && (
-            <SiteSidebar
-              site={site}
-              admins={admins}
-              counts={counts}
-              showLocal={showLocal(this.isoData)}
-              isMobile={true}
-            />
-          )}
-          {showSubscribedMobile && (
-            <div className="card border-secondary mb-3">
-              {this.subscribedCommunities(true)}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  get mySidebar() {
-    const {
-      siteRes: {
-        site_view: { counts, site },
-        admins,
-      },
-    } = this.state;
-
-    return (
-      <div id="sidebarContainer">
-        <SiteSidebar
-          site={site}
-          admins={admins}
-          counts={counts}
-          showLocal={showLocal(this.isoData)}
-        />
-        {this.hasFollows && (
-          <div className="accordion">
-            <section
-              id="sidebarSubscribed"
-              className="card border-secondary mb-3"
-            >
-              {this.subscribedCommunities(false)}
-            </section>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  subscribedCommunities(isMobile = false) {
-    const { subscribedCollapsed } = this.state;
-
-    return (
-      <>
-        <header
-          className="card-header d-flex align-items-center"
-          id="sidebarSubscribedHeader"
-        >
-          <h5 className="mb-0 d-inline">
-            <T class="d-inline" i18nKey="subscribed_to_communities">
-              #
-              <Link className="text-body" to="/communities">
-                #
-              </Link>
-            </T>
-          </h5>
-          {!isMobile && (
+            Become a Founding Member {glyph("angle")}
+          </a>
+          <div className="pp-tools">
             <button
               type="button"
-              className="btn btn-sm text-muted"
-              onClick={linkEvent(this, this.handleCollapseSubscribe)}
-              aria-label={
-                subscribedCollapsed
-                  ? I18NextService.i18n.t("expand")
-                  : I18NextService.i18n.t("collapse")
-              }
-              data-tippy-content={
-                subscribedCollapsed
-                  ? I18NextService.i18n.t("expand")
-                  : I18NextService.i18n.t("collapse")
-              }
-              aria-expanded="true"
-              aria-controls="sidebarSubscribedBody"
+              aria-pressed={!photos && this.props.dataType === DataType.Post}
+              onClick={() => {
+                this.setState({ photos: false });
+                this.updateUrl({
+                  dataType: DataType.Post,
+                  sort: "New",
+                  pageCursor: undefined,
+                });
+              }}
             >
-              <Icon
-                icon={`${subscribedCollapsed ? "plus" : "minus"}-square`}
-                classes="icon-inline"
-              />
+              {glyph("latest")}Latest
             </button>
-          )}
-        </header>
-        {!subscribedCollapsed && (
-          <div
-            id="sidebarSubscribedBody"
-            aria-labelledby="sidebarSubscribedHeader"
-          >
-            <div className="card-body">
-              <ul className="list-inline mb-0">
-                {UserService.Instance.myUserInfo?.follows.map(cfv => (
-                  <li
-                    key={cfv.community.id}
-                    className="list-inline-item d-inline-block"
-                  >
-                    <CommunityLink community={cfv.community} />
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <button
+              type="button"
+              aria-pressed={photos}
+              onClick={() => {
+                this.setState({ photos: true });
+                if (this.props.dataType !== DataType.Post)
+                  this.handleDataTypeChange(DataType.Post);
+              }}
+            >
+              {glyph("photos")}Photos
+            </button>
+            <a href={savedUrl()}>{glyph("save")}Saved</a>
+            <details className="pp-filter">
+              <summary>Filters</summary>
+              {this.selects}
+            </details>
           </div>
-        )}
-      </>
+          {siteRes.site_view.local_site.site_setup && this.posts}
+        </div>
+        {moreStories(postsRes.state === "success" ? postsRes.data.posts : [])}
+      </div>
     );
   }
 
@@ -594,7 +436,6 @@ export class Home extends Component<HomeRouteProps, HomeState> {
     return (
       <div className="main-content-wrapper">
         <div>
-          {this.selects}
           {this.listings}
           <PaginatorCursor
             nextPage={this.getNextPage}
@@ -625,7 +466,16 @@ export class Home extends Component<HomeRouteProps, HomeState> {
           const posts = this.state.postsRes.data.posts;
           return (
             <PostListings
-              posts={posts}
+              posts={
+                this.state.photos
+                  ? posts.filter(
+                      p =>
+                        p.post.thumbnail_url &&
+                        !p.post.removed &&
+                        !p.post.deleted,
+                    )
+                  : posts
+              }
               showCommunity
               removeDuplicates
               enableDownvotes={enableDownvotes(siteRes)}
@@ -777,18 +627,6 @@ export class Home extends Component<HomeRouteProps, HomeState> {
     }
   }
 
-  handleShowSubscribedMobile(i: Home) {
-    i.setState({ showSubscribedMobile: !i.state.showSubscribedMobile });
-  }
-
-  handleShowSidebarMobile(i: Home) {
-    i.setState({ showSidebarMobile: !i.state.showSidebarMobile });
-  }
-
-  handleCollapseSubscribe(i: Home) {
-    i.setState({ subscribedCollapsed: !i.state.subscribedCollapsed });
-  }
-
   handlePagePrev() {
     this.props.history.back();
     // A hack to scroll to top
@@ -810,6 +648,7 @@ export class Home extends Component<HomeRouteProps, HomeState> {
   }
 
   handleDataTypeChange(val: DataType) {
+    if (val !== DataType.Post) this.setState({ photos: false });
     this.updateUrl({ dataType: val, pageCursor: undefined });
   }
 

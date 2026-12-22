@@ -130,6 +130,8 @@ export async function createSsrHtml(
     <link rel="apple-touch-icon" href=${appleTouchIcon} />
     <link rel="apple-touch-startup-image" href=${appleTouchIcon} />
   
+    <link rel="stylesheet" href="/assets/css/appearance.css" />
+    <script src="/assets/js/appearance.js"></script>
     <!-- Styles -->
     <link rel="stylesheet" type="text/css" href="${getStaticDir()}/styles/styles.css" />
   

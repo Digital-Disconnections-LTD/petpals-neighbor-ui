@@ -1,3 +1,4 @@
+import { rail, bubble } from "../home/neighbor";
 import {
   commentsToFlatNodes,
   communityRSSUrl,
@@ -9,7 +10,6 @@ import {
   getDataTypeString,
   postToCommentSortType,
   setIsoData,
-  showLocal,
   updateCommunityBlock,
   updatePersonBlock,
   voteDisplayMode,
@@ -107,9 +107,7 @@ import { DataTypeSelect } from "../common/data-type-select";
 import { HtmlTags } from "../common/html-tags";
 import { Icon } from "../common/icon";
 import { SortSelect } from "../common/sort-select";
-import { SiteSidebar } from "../home/site-sidebar";
 import { PostListings } from "../post/post-listings";
-import { CommunityLink } from "./community-link";
 import { PaginatorCursor } from "../common/paginator-cursor";
 import { getHttpBaseInternal } from "../../utils/env";
 import {
@@ -397,12 +395,12 @@ export class Community extends Component<CommunityRouteProps, State> {
         )}
 
         {this.communityInfo()}
-        <div className="d-block d-md-none">
+        <div className="pp-community-mobile">
           <button
             className="btn btn-secondary d-inline-block mb-2 me-3"
             onClick={linkEvent(this, this.handleShowSidebarMobile)}
           >
-            {I18NextService.i18n.t("sidebar")}{" "}
+            Group details &amp; actions{" "}
             <Icon
               icon={
                 this.state.showSidebarMobile ? `minus-square` : `plus-square`
@@ -418,21 +416,21 @@ export class Community extends Component<CommunityRouteProps, State> {
 
   render() {
     return (
-      <div className="community container-lg">
-        <div className="row">
-          <div className="col-12 col-md-8 col-lg-9" ref={this.mainContentRef}>
-            {this.renderCommunity()}
+      <div className="community pp-grid">
+        {rail(this.props.match.params.name)}
+        <div className="pp-main" ref={this.mainContentRef}>
+          {this.renderCommunity()}
+          <details className="pp-group-filter">
+            <summary>Filters</summary>
             {this.selects()}
-            {this.listings()}
-            <PaginatorCursor
-              nextPage={this.getNextPage}
-              onNext={this.handlePageNext}
-            />
-          </div>
-          <aside className="d-none d-md-block col-md-4 col-lg-3">
-            {this.sidebar()}
-          </aside>
+          </details>
+          {this.listings()}
+          <PaginatorCursor
+            nextPage={this.getNextPage}
+            onNext={this.handlePageNext}
+          />
         </div>
+        <aside className="pp-community-side">{this.sidebar()}</aside>
       </div>
     );
   }
@@ -468,9 +466,6 @@ export class Community extends Component<CommunityRouteProps, State> {
           onPurgeCommunity={this.handlePurgeCommunity}
           onEditCommunity={this.handleEditCommunity}
         />
-        {!res.community_view.community.local && res.site && (
-          <SiteSidebar site={res.site} showLocal={showLocal(this.isoData)} />
-        )}
       </>
     );
   }
@@ -568,10 +563,9 @@ export class Community extends Component<CommunityRouteProps, State> {
 
     return (
       <div className="mb-2">
-        {community && (
-          <BannerIconHeader banner={community.banner} icon={community.icon} />
-        )}
-        <div>
+        {community?.banner && <BannerIconHeader banner={community.banner} />}
+        <div className="pp-group-title">
+          {community && bubble(community.name)}
           <h1
             className="h4 mb-0 overflow-wrap-anywhere d-inline"
             data-tippy-content={
@@ -591,16 +585,6 @@ export class Community extends Component<CommunityRouteProps, State> {
             <Icon icon="lock" inline classes="text-danger fs-4 ms-2" />
           )}
         </div>
-        {(community && (
-          <CommunityLink
-            community={community}
-            realLink
-            useApubName
-            muted
-            hideAvatar
-          />
-        )) ??
-          urlCommunityName}
       </div>
     );
   }

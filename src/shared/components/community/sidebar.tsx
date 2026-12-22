@@ -1,4 +1,4 @@
-import { getQueryString, hostname } from "@utils/helpers";
+import { getQueryString } from "@utils/helpers";
 import { amAdmin, amMod, amTopMod } from "@utils/roles";
 import { Component, InfernoNode, linkEvent } from "inferno";
 import { T } from "inferno-i18next-dess";
@@ -18,7 +18,6 @@ import {
 } from "lemmy-js-client";
 import { mdToHtml } from "../../markdown";
 import { I18NextService, UserService } from "../../services";
-import { Badges } from "../common/badges";
 import { BannerIconHeader } from "../common/banner-icon-header";
 import { Icon, PurgeWarning, Spinner } from "../common/icon";
 import { SubscribeButton } from "../common/subscribe-button";
@@ -143,8 +142,7 @@ export class Sidebar extends Component<SidebarProps, SidebarState> {
   sidebar() {
     const myUserInfo = UserService.Instance.myUserInfo;
     const {
-      community: { name, actor_id, id, posting_restricted_to_mods, visibility },
-      counts,
+      community: { name, posting_restricted_to_mods },
       banned_from_community,
     } = this.props.community_view;
     return (
@@ -154,7 +152,7 @@ export class Sidebar extends Component<SidebarProps, SidebarState> {
             <div className="card-body">
               {this.communityTitle()}
               {this.props.editable && this.adminButtons()}
-              {!banned_from_community && (
+              {myUserInfo && !banned_from_community && (
                 <>
                   <SubscribeButton
                     communityView={this.props.community_view}
@@ -188,17 +186,12 @@ export class Sidebar extends Component<SidebarProps, SidebarState> {
                 </>
               )}
               {!myUserInfo && (
-                <div className="alert alert-info" role="alert">
-                  <T
-                    i18nKey="community_not_logged_in_alert"
-                    interpolation={{
-                      community: name,
-                      instance: hostname(actor_id),
-                    }}
-                  >
-                    #<code className="user-select-all">#</code>#
-                  </T>
-                </div>
+                <a
+                  className="btn btn-primary w-100"
+                  href={"/login?prev=/c/" + name}
+                >
+                  Log in to join
+                </a>
               )}
             </div>
           </section>
@@ -235,32 +228,7 @@ export class Sidebar extends Component<SidebarProps, SidebarState> {
                 </div>
               )}
               {this.description()}
-              <div>
-                <div className="fw-semibold mb-1">
-                  <span className="align-middle">
-                    {I18NextService.i18n.t("community_visibility")}:&nbsp;
-                  </span>
-                  <span className="fs-5 fw-medium align-middle">
-                    {I18NextService.i18n.t(
-                      visibility === "Public" ? "public" : "local_only",
-                    )}
-                    <Icon
-                      icon={visibility === "Public" ? "globe" : "house"}
-                      inline
-                      classes="ms-1 text-secondary"
-                    />
-                  </span>
-                </div>
-                <p>
-                  {I18NextService.i18n.t(
-                    visibility === "Public"
-                      ? "public_blurb"
-                      : "local_only_blurb",
-                  )}
-                </p>
-              </div>
-              <Badges communityId={id} counts={counts} />
-              {this.mods()}
+              {this.props.moderators.length > 0 && this.mods()}
             </div>
           </section>
         </div>

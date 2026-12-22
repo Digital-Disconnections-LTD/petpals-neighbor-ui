@@ -1,3 +1,4 @@
+import { rail, glyph } from "../home/neighbor";
 import { showAvatars } from "@utils/app";
 import { isBrowser } from "@utils/browser";
 import { numToSI } from "@utils/helpers";
@@ -5,7 +6,6 @@ import { amAdmin, canCreateCommunity } from "@utils/roles";
 import { Component, createRef, linkEvent } from "inferno";
 import { NavLink } from "inferno-router";
 import { GetSiteResponse } from "lemmy-js-client";
-import { donateLemmyUrl } from "../../config";
 import {
   I18NextService,
   UserService,
@@ -109,11 +109,24 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
             className="d-flex align-items-center navbar-brand me-md-3"
             onMouseUp={linkEvent(this, handleCollapseClick)}
           >
-            {siteView?.site.icon && showAvatars() && (
-              <PictrsImage src={siteView.site.icon} icon />
-            )}
-            {siteView?.site.name}
+            <img src="/brand/paw.png" width="44" height="44" alt="" />
+            <span>
+              PetPals <b>Neighbor</b>
+            </span>
           </NavLink>
+          <form className="pp-search" action="/search" role="search">
+            {glyph("search")}
+            <input
+              name="q"
+              type="search"
+              required
+              aria-label="Search PetPals Neighbor"
+              placeholder="Search PetPals Neighbor"
+            />
+          </form>
+          <a href="/search" aria-label="Search" className="pp-search-small">
+            {glyph("search")}
+          </a>
           {!person && (
             <NavLink to="/login" className="nav-link ms-auto me-2 d-md-none">
               Login
@@ -204,6 +217,17 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
             id="navbarDropdown"
             ref={this.mobileMenuRef}
           >
+            <div className="pp-mobile-menu">{rail()}</div>
+            <button
+              type="button"
+              className="pp-appearance"
+              aria-label="Appearance"
+              data-appearance-toggle=""
+              aria-haspopup="dialog"
+              title="Appearance"
+            >
+              {glyph("appearance")}
+            </button>
             <ul id="navbarLinks" className="me-auto navbar-nav">
               <li className="nav-item">
                 <NavLink
@@ -212,7 +236,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                   title={I18NextService.i18n.t("communities")}
                   onMouseUp={linkEvent(this, handleCollapseClick)}
                 >
-                  {I18NextService.i18n.t("communities")}
+                  Explore groups
                 </NavLink>
               </li>
               <li className="nav-item">
@@ -229,33 +253,23 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                   title={I18NextService.i18n.t("create_post")}
                   onMouseUp={linkEvent(this, handleCollapseClick)}
                 >
-                  {I18NextService.i18n.t("create_post")}
+                  {glyph("plus")} Create
                 </NavLink>
               </li>
-              {this.props.siteRes && canCreateCommunity(this.props.siteRes) && (
-                <li className="nav-item">
-                  <NavLink
-                    to="/create_community"
-                    className="nav-link"
-                    title={I18NextService.i18n.t("create_community")}
-                    onMouseUp={linkEvent(this, handleCollapseClick)}
-                  >
-                    {I18NextService.i18n.t("create_community")}
-                  </NavLink>
-                </li>
-              )}
-              <li className="nav-item">
-                <a
-                  className="nav-link d-inline-flex align-items-center d-md-inline-block"
-                  title={I18NextService.i18n.t("support_lemmy")}
-                  href={donateLemmyUrl}
-                >
-                  <Icon icon="heart" classes="small" />
-                  <span className="d-inline ms-1 d-md-none ms-md-0">
-                    {I18NextService.i18n.t("support_lemmy")}
-                  </span>
-                </a>
-              </li>
+              {person &&
+                this.props.siteRes &&
+                canCreateCommunity(this.props.siteRes) && (
+                  <li className="nav-item">
+                    <NavLink
+                      to="/create_community"
+                      className="nav-link"
+                      title={I18NextService.i18n.t("create_community")}
+                      onMouseUp={linkEvent(this, handleCollapseClick)}
+                    >
+                      {I18NextService.i18n.t("create_community")}
+                    </NavLink>
+                  </li>
+                )}
             </ul>
             <ul id="navbarIcons" className="navbar-nav">
               <li id="navSearch" className="nav-item">
