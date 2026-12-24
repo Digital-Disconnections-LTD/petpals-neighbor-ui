@@ -90,9 +90,12 @@ export function insertionIndex(rows: PostView[]) {
 export function nearFeedSlot(slot: HTMLElement, insert: () => void) {
   let stopped = false;
   let observer: IntersectionObserver | undefined;
+  let observedHeight: number | undefined;
   function stop() {
     stopped = true;
     observer?.disconnect();
+    window.removeEventListener("resize", resize);
+    window.removeEventListener("scroll", check);
     document.removeEventListener("visibilitychange", check);
     document.removeEventListener("close", check, true);
   }
@@ -107,18 +110,32 @@ export function nearFeedSlot(slot: HTMLElement, insert: () => void) {
     )
       return;
     const top = slot.getBoundingClientRect().top;
-    if (top < 0 || (observer && top > window.innerHeight * 2)) return;
+    if (top < 0 || top > window.innerHeight * 2) return;
     stop();
     insert();
   }
-  if (typeof IntersectionObserver !== "undefined") {
-    observer = new IntersectionObserver(check, {
-      rootMargin: "0px 0px " + window.innerHeight + "px 0px",
-    });
-    observer.observe(slot);
+  function resize() {
+    if (stopped) return;
+    // The observer freezes its pixel margin when created. After a fold or
+    // rotation it can cross the old edge too early and never fire again.
+    if (
+      typeof IntersectionObserver !== "undefined" &&
+      observedHeight !== window.innerHeight
+    ) {
+      observer?.disconnect();
+      observedHeight = window.innerHeight;
+      observer = new IntersectionObserver(check, {
+        rootMargin: "0px 0px " + observedHeight + "px 0px",
+      });
+      observer.observe(slot);
+    }
+    check();
   }
+  if (typeof IntersectionObserver === "undefined")
+    window.addEventListener("scroll", check, { passive: true });
+  window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", check);
   document.addEventListener("close", check, true);
-  check();
+  resize();
   return stop;
 }
