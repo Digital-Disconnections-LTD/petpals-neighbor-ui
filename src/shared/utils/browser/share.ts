@@ -1,7 +1,7 @@
 import { isBrowser } from "@utils/browser";
 
-export default function share(shareData: ShareData) {
+export default async function share(shareData: ShareData) {
   if (isBrowser()) {
-    navigator.share(shareData);
+    await navigator.share(shareData);
   }
 }

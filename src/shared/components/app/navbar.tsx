@@ -99,14 +99,14 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
     return (
       <div className="shadow-sm">
         <nav
-          className="navbar navbar-expand-md navbar-light p-0 px-3 container-lg"
+          className="navbar navbar-expand-lg navbar-light p-0 px-3 container-lg"
           id="navbar"
         >
           <NavLink
             id="navTitle"
             to="/"
             title={siteView?.site.description ?? siteView?.site.name}
-            className="d-flex align-items-center navbar-brand me-md-3"
+            className="d-flex align-items-center navbar-brand me-lg-3"
             onMouseUp={linkEvent(this, handleCollapseClick)}
           >
             <img src="/brand/paw.png" width="44" height="44" alt="" />
@@ -128,13 +128,13 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
             {glyph("search")}
           </a>
           {!person && (
-            <NavLink to="/login" className="nav-link ms-auto me-2 d-md-none">
+            <NavLink to="/login" className="nav-link ms-auto me-2 d-lg-none">
               Login
             </NavLink>
           )}
           {person && (
-            <ul className="navbar-nav d-flex flex-row ms-auto d-md-none">
-              <li id="navMessages" className="nav-item nav-item-icon">
+            <ul className="navbar-nav d-flex flex-row ms-auto d-lg-none">
+              <li id="navMobileMessages" className="nav-item nav-item-icon">
                 <NavLink
                   to="/inbox"
                   className="p-1 nav-link border-0 nav-messages"
@@ -275,12 +275,12 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
               <li id="navSearch" className="nav-item">
                 <NavLink
                   to="/search"
-                  className="nav-link d-inline-flex align-items-center d-md-inline-block"
+                  className="nav-link d-inline-flex align-items-center d-lg-inline-block"
                   title={I18NextService.i18n.t("search")}
                   onMouseUp={linkEvent(this, handleCollapseClick)}
                 >
                   <Icon icon="search" />
-                  <span className="d-inline ms-1 d-md-none ms-md-0">
+                  <span className="d-inline ms-1 d-lg-none ms-lg-0">
                     {I18NextService.i18n.t("search")}
                   </span>
                 </NavLink>
@@ -289,12 +289,12 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                 <li id="navAdmin" className="nav-item">
                   <NavLink
                     to="/admin"
-                    className="nav-link d-inline-flex align-items-center d-md-inline-block"
+                    className="nav-link d-inline-flex align-items-center d-lg-inline-block"
                     title={I18NextService.i18n.t("admin_settings")}
                     onMouseUp={linkEvent(this, handleCollapseClick)}
                   >
                     <Icon icon="settings" />
-                    <span className="d-inline ms-1 d-md-none ms-md-0">
+                    <span className="d-inline ms-1 d-lg-none ms-lg-0">
                       {I18NextService.i18n.t("admin_settings")}
                     </span>
                   </NavLink>
@@ -304,7 +304,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                 <>
                   <li id="navMessages" className="nav-item">
                     <NavLink
-                      className="nav-link d-inline-flex align-items-center d-md-inline-block"
+                      className="nav-link d-inline-flex align-items-center d-lg-inline-block"
                       to="/inbox"
                       title={I18NextService.i18n.t("unread_messages", {
                         count: Number(this.state.unreadInboxCount),
@@ -313,7 +313,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                       onMouseUp={linkEvent(this, handleCollapseClick)}
                     >
                       <Icon icon="bell" />
-                      <span className="badge text-bg-light d-inline ms-1 d-md-none ms-md-0">
+                      <span className="badge text-bg-light d-inline ms-1 d-lg-none ms-lg-0">
                         {I18NextService.i18n.t("unread_messages", {
                           count: Number(this.state.unreadInboxCount),
                           formattedCount: numToSI(this.state.unreadInboxCount),
@@ -329,7 +329,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                   {UserService.Instance.moderatesSomething && (
                     <li id="navModeration" className="nav-item">
                       <NavLink
-                        className="nav-link d-inline-flex align-items-center d-md-inline-block"
+                        className="nav-link d-inline-flex align-items-center d-lg-inline-block"
                         to="/reports"
                         title={I18NextService.i18n.t("unread_reports", {
                           count: Number(this.state.unreadReportCount),
@@ -338,7 +338,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                         onMouseUp={linkEvent(this, handleCollapseClick)}
                       >
                         <Icon icon="shield" />
-                        <span className="badge text-bg-light d-inline ms-1 d-md-none ms-md-0">
+                        <span className="badge text-bg-light d-inline ms-1 d-lg-none ms-lg-0">
                           {I18NextService.i18n.t("unread_reports", {
                             count: Number(this.state.unreadReportCount),
                             formattedCount: numToSI(
@@ -358,7 +358,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                     <li id="navApplications" className="nav-item">
                       <NavLink
                         to="/registration_applications"
-                        className="nav-link d-inline-flex align-items-center d-md-inline-block"
+                        className="nav-link d-inline-flex align-items-center d-lg-inline-block"
                         title={I18NextService.i18n.t(
                           "unread_registration_applications",
                           {
@@ -371,7 +371,7 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
                         onMouseUp={linkEvent(this, handleCollapseClick)}
                       >
                         <Icon icon="clipboard" />
-                        <span className="badge text-bg-light d-inline ms-1 d-md-none ms-md-0">
+                        <span className="badge text-bg-light d-inline ms-1 d-lg-none ms-lg-0">
                           {I18NextService.i18n.t(
                             "unread_registration_applications",
                             {

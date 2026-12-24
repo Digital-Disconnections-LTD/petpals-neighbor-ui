@@ -93,6 +93,12 @@ body {
   flex-grow: 0;
   flex-basis: auto;
 }
+#dropdownUser > button {
+  max-width: min(39vw, 12rem);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
 #navbarLinks {
   gap: 10px;
   align-items: center;
@@ -157,10 +163,13 @@ body {
 .pp-community-mobile {
   display: none;
 }
-@media (min-width: 768px) {
+@media (min-width: 992px) {
   #navbar > a[href="/login"],
   #navbarLinks > li:first-child:where(body:has(.pp-grid) *) {
     display: none !important;
+  }
+  #dropdownUser > button {
+    max-width: clamp(6rem, 13vw, 12rem);
   }
   #navbarDropdown {
     gap: 20px;
@@ -601,15 +610,12 @@ main:has(> .pp-grid) {
     display: block;
   }
 }
-@media (max-width: 949px) {
+@media (max-width: 991.98px) {
   .pp-grid {
     grid-template-columns: minmax(0, 700px);
   }
   .pp-grid > .pp-sections {
     display: none;
-  }
-  #navbarLinks > li:first-child {
-    display: block !important;
   }
   .pp-search {
     display: none;
@@ -623,8 +629,6 @@ main:has(> .pp-grid) {
     width: 40px;
     height: 44px;
   }
-}
-@media (max-width: 767px) {
   :root {
     --height: 59px;
   }
@@ -634,6 +638,7 @@ main:has(> .pp-grid) {
   }
   #navbarDropdown {
     flex-basis: 100%;
+    gap: 0;
     max-height: calc(100dvh - 80px);
     overflow-y: auto;
   }
@@ -814,7 +819,7 @@ main:has(> .pp-grid) {
 :root[data-pp-mode="light"] .pp-mobile-menu {
   color: #fff;
 }
-@media (max-width: 767px) {
+@media (max-width: 991.98px) {
   .pp-appearance {
     text-align: left;
   }
@@ -882,6 +887,7 @@ main:has(> .pp-grid) {
 }
 .pp-join,
 .pp-meta .pp-join,
+.pp-post .pp-meta a.pp-join,
 .pp-group-actions .pp-join {
   margin-left: auto;
   border: 0;

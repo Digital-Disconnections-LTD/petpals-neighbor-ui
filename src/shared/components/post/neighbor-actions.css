@@ -1,0 +1,86 @@
+.pp-actions .pp-share-trigger,
+.pp-actions .pp-share .dropdown-item:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: 650 0.876rem/1.2 system-ui;
+  color: var(--bs-body-color);
+}
+.pp-actions .pp-share-trigger {
+  justify-content: center;
+  border: 0;
+  padding-inline: 14px;
+  min-width: 44px;
+}
+.pp-actions .pp-share .dropdown-menu {
+  --bs-dropdown-bg: var(--bs-secondary-bg);
+  --bs-dropdown-link-hover-bg: var(--over, var(--bs-tertiary-bg));
+  --bs-dropdown-link-active-bg: var(--bs-tertiary-bg);
+}
+.pp-actions .pp-share .dropdown-item .icon {
+  width: 21px;
+  height: 21px;
+}
+.pp-actions .pp-share-trigger,
+.pp-actions > a.pp-guest-vote,
+.pp-actions > a.pp-comment,
+.pp-actions > .pp-save,
+.pp-actions > .pp-votes {
+  border-radius: 999px;
+  background: var(--bs-secondary-bg);
+  min-width: 44px;
+}
+.pp-actions > a.pp-guest-vote {
+  padding-inline: 10px;
+}
+.pp-actions .pp-share-trigger:is(:hover, [aria-expanded="true"]),
+.pp-actions > :is(a.pp-comment, a.pp-guest-vote, .pp-save):hover {
+  background: var(--over, var(--bs-tertiary-bg));
+}
+.pp-actions .pp-share :focus-visible {
+  outline: 2px solid var(--purple, currentColor);
+  outline-offset: -2px;
+}
+.pp-actions .dropdown > .dropdown-toggle {
+  width: 44px;
+  min-height: 44px;
+  padding-inline: 4px;
+}
+.pp-actions .dropdown > .dropdown-toggle::after,
+.pp-actions .pp-votes .invisible {
+  display: none;
+}
+.pp-actions .dropdown > .dropdown-menu .dropdown-item {
+  min-height: 44px;
+  align-content: center;
+}
+@media (max-width: 767px) {
+  .pp-actions .pp-share-trigger {
+    padding-inline: 6px;
+  }
+  .pp-actions .pp-share-trigger > span {
+    display: none;
+  }
+  .pp-actions > .pp-save > span {
+    display: none;
+  }
+  .pp-actions > .pp-save {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 385px) {
+  .pp-post .pp-actions {
+    margin-inline: -6px;
+  }
+  .pp-actions > a.pp-comment {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .pp-actions > a.pp-guest-vote {
+    padding-inline: 5px;
+  }
+  .pp-actions .pp-votes .ms-2 {
+    margin-inline-start: 3px !important;
+  }
+}

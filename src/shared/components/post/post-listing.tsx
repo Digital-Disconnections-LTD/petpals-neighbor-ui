@@ -1,4 +1,5 @@
 import { directMedia } from "./direct-media";
+import "./neighbor-actions.css";
 import { InlineVideo } from "./inline-video";
 import { GameLauncher, gameForPost } from "../home/neighbor-games";
 import { GroupJoin } from "../community/group-join";
@@ -6,7 +7,7 @@ import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
 import { canShare, share } from "@utils/browser";
 import { getExternalHost } from "@utils/env";
-import { futureDaysToUnixTime, hostname } from "@utils/helpers";
+import { futureDaysToUnixTime, hostname, numToSI } from "@utils/helpers";
 import { isImage, isVideo } from "@utils/media";
 import { canAdmin, canMod } from "@utils/roles";
 import classNames from "classnames";
@@ -67,6 +68,11 @@ import { toast } from "../../toast";
 import isMagnetLink, {
   extractMagnetLinkDownloadName,
 } from "@utils/media/is-magnet-link";
+
+// Keep the SSR markup stable. Only offer the native sheet on supporting devices.
+function enableDeviceShare(button: HTMLButtonElement | null) {
+  if (button) button.hidden = !canShare();
+}
 
 type PostListingState = {
   showEdit: boolean;
@@ -625,6 +631,9 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       my_vote,
       counts,
     } = this.postView;
+    const showMore = !!UserService.Instance.myUserInfo && this.isInteractable;
+    const showSource = showBody && !!body && !this.props.article;
+    const shareUrl = publicShareLink(this.postView, this.isoData.site_res);
 
     return (
       <div className="pp-actions">
@@ -648,37 +657,52 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
               aria-label="Log in to vote"
             >
               {glyph("up")}
-              {counts.score || "Vote"}
+              {numToSI(counts.score)}
               {enableDownvotes && glyph("down")}
             </a>
           ))}
         {this.commentsButton}
-        {publicShareLink(this.postView, this.isoData.site_res) && (
-          <>
+        {shareUrl && (
+          <div className="dropdown pp-share">
             <button
               type="button"
+              className="pp-share-trigger"
               aria-label="Share"
-              onClick={linkEvent(this, this.handleShare)}
+              aria-expanded="false"
+              data-bs-toggle="dropdown"
             >
               {glyph("share")}
               <span>Share</span>
             </button>
-            <button
-              type="button"
-              aria-label="Copy link"
-              onClick={linkEvent(this, this.handleCopyLink)}
-            >
-              Copy link
-            </button>
-            <a
-              href={redditDraft(this.postView, this.isoData.site_res)}
-              target="_blank"
-              rel="noopener noreferrer"
-              referrerPolicy="no-referrer"
-            >
-              Reddit
-            </a>
-          </>
+            <div className="dropdown-menu" aria-label="Sharing options">
+              <button
+                type="button"
+                className="dropdown-item"
+                ref={enableDeviceShare}
+                hidden
+                onClick={linkEvent(this, this.handleShare)}
+              >
+                {glyph("share")} Share via device
+              </button>
+              <button
+                type="button"
+                className="dropdown-item"
+                aria-label="Copy link"
+                onClick={linkEvent(this, this.handleCopyLink)}
+              >
+                <Icon icon="link" inline /> Copy link
+              </button>
+              <a
+                className="dropdown-item"
+                href={redditDraft(this.postView, this.isoData.site_res)}
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerPolicy="no-referrer"
+              >
+                {glyph("out")} Share to Reddit
+              </a>
+            </div>
+          </div>
         )}
         {this.isInteractable &&
           (UserService.Instance.myUserInfo ? (
@@ -702,15 +726,15 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
               <span>Save</span>
             </a>
           ))}
-        {showBody && body && !this.props.article && this.viewSourceButton}
+        {showSource && !showMore && this.viewSourceButton()}
 
-        {UserService.Instance.myUserInfo && this.isInteractable && (
+        {showMore && (
           <PostActionDropdown
             postView={this.postView}
             admins={admins}
             moderators={moderators}
-            crossPostParams={this.crossPostParams}
-            onSave={this.handleSavePost}
+            crossPostParams={shareUrl ? this.crossPostParams : undefined}
+            sourceAction={showSource ? this.viewSourceButton(true) : undefined}
             onReport={this.handleReport}
             onBlock={this.handleBlockPerson}
             onEdit={this.handleEditClick}
@@ -752,12 +776,13 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       <Link
         className="pp-comment"
         title={title}
+        aria-label={title}
         to={`/post/${pv.post.id}?scrollToComments=true`}
         data-tippy-content={title}
         onClick={this.props.onScrollIntoCommentsClick}
       >
         {glyph("chat")}
-        {pv.counts.comments || "Comment"}
+        {numToSI(pv.counts.comments)}
         {this.unreadCount && (
           <>
             {" "}
@@ -777,10 +802,14 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
       : pv.unread_comments;
   }
 
-  get viewSourceButton() {
+  viewSourceButton(inMenu = false) {
     return (
       <button
-        className="btn btn-sm btn-link btn-animate text-muted py-0"
+        className={
+          inMenu
+            ? "dropdown-item"
+            : "btn btn-sm btn-link btn-animate text-muted py-0"
+        }
         onClick={linkEvent(this, this.handleViewSource)}
         data-tippy-content={I18NextService.i18n.t("view_source")}
         aria-label={I18NextService.i18n.t("view_source")}
@@ -790,6 +819,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
           classes={classNames({ "text-success": this.state.viewSource })}
           inline
         />
+        {inMenu && I18NextService.i18n.t("view_source")}
       </button>
     );
   }
@@ -982,14 +1012,20 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  handleShare(i: PostListing) {
+  async handleShare(i: PostListing) {
     const link = publicShareLink(i.postView, i.isoData.site_res);
     if (!link) return;
-    if (!canShare()) {
-      i.handleCopyLink(i);
-      return;
+    const data = { title: i.postView.post.name, url: link };
+    try {
+      if (canShare(data)) {
+        await share(data);
+        return;
+      }
+    } catch (error) {
+      // Dismissing the sheet must not put anything on the clipboard.
+      if (error instanceof Error && error.name === "AbortError") return;
     }
-    share({ title: i.postView.post.name, url: link });
+    window.prompt("Copy link", link);
   }
 
   handleReport(reason: string) {

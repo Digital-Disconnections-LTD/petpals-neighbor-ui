@@ -1,4 +1,4 @@
-import { Component } from "inferno";
+import { Component, InfernoNode } from "inferno";
 import { I18NextService, UserService } from "../../../services";
 import { Icon } from "../icon";
 import { CrossPostParams } from "@utils/types";
@@ -24,7 +24,6 @@ import { getApubName, hostname } from "@utils/helpers";
 import { tippyMixin } from "../../mixins/tippy-mixin";
 
 interface ContentActionDropdownPropsBase {
-  onSave: () => Promise<void>;
   onEdit: () => void;
   onDelete: () => Promise<void>;
   onReport: (reason: string) => Promise<void>;
@@ -43,6 +42,7 @@ interface ContentActionDropdownPropsBase {
 
 export type ContentCommentProps = {
   type: "comment";
+  onSave: () => Promise<void>;
   commentView: CommentNodeView;
   onReply: () => void;
   onDistinguish: () => Promise<void>;
@@ -51,7 +51,8 @@ export type ContentCommentProps = {
 export type ContentPostProps = {
   type: "post";
   postView: PostView;
-  crossPostParams: CrossPostParams;
+  crossPostParams?: CrossPostParams;
+  sourceAction?: InfernoNode;
   onLock: () => Promise<void>;
   onFeatureLocal: () => Promise<void>;
   onFeatureCommunity: () => Promise<void>;
@@ -137,8 +138,7 @@ export default class ContentActionDropdown extends Component<
   }
 
   render() {
-    // Possible enhancement: Priority+ pattern instead of just hard coding which get hidden behind the show more button.
-    const { onSave, type, onDelete, onBlock, onEdit, moderators } = this.props;
+    const { type, onDelete, onBlock, onEdit, moderators } = this.props;
     const {
       id,
       saved,
@@ -192,15 +192,14 @@ export default class ContentActionDropdown extends Component<
             noLoading
           />
         )}
-        <ActionButton
-          onClick={onSave}
-          inline
-          icon="star"
-          label={I18NextService.i18n.t(saved ? "unsave" : "save")}
-          iconClass={classNames({ "text-warning": saved })}
-        />
-        {type === "post" && (
-          <CrossPostButton {...this.props.crossPostParams!} />
+        {type === "comment" && (
+          <ActionButton
+            onClick={this.props.onSave}
+            inline
+            icon="star"
+            label={I18NextService.i18n.t(saved ? "unsave" : "save")}
+            iconClass={classNames({ "text-warning": saved })}
+          />
         )}
 
         <div className="dropdown">
@@ -219,6 +218,14 @@ export default class ContentActionDropdown extends Component<
           <ul className="dropdown-menu" id={dropdownId}>
             {this.state.dropdownOpenedOnce && (
               <>
+                {type === "post" && this.props.crossPostParams && (
+                  <li>
+                    <CrossPostButton {...this.props.crossPostParams} />
+                  </li>
+                )}
+                {type === "post" && this.props.sourceAction && (
+                  <li>{this.props.sourceAction}</li>
+                )}
                 {type === "post" && (
                   <li>
                     <ActionButton
