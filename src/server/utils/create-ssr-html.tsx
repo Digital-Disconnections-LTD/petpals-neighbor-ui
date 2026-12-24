@@ -1,17 +1,13 @@
 import { getStaticDir } from "@utils/env";
 import { renderToString } from "inferno-server";
 import serialize from "serialize-javascript";
-import sharp from "sharp";
 import { favIconPngUrl, favIconUrl } from "../../shared/config";
 import { IsoDataOptionalSite } from "../../shared/interfaces";
 import { buildThemeList } from "./build-themes-list";
-import { fetchIconPng } from "./fetch-icon-png";
 import { findTranslationChunkNames } from "../../shared/services/I18NextService";
 import { findDateFnsChunkNames } from "../../shared/utils/app/setup-date-fns";
 
 const customHtmlHeader = process.env["LEMMY_UI_CUSTOM_HTML_HEADER"] || "";
-
-let appleTouchIcon: string | undefined = undefined;
 
 export async function createSsrHtml(
   root: string,
@@ -20,8 +16,6 @@ export async function createSsrHtml(
   cspNonce: string,
   userLanguages: readonly string[],
 ) {
-  const site = isoData.site_res;
-
   const fallbackTheme = `<link rel="stylesheet" type="text/css" href="/css/themes/${
     (await buildThemeList())[0]
   }.css" />`;
@@ -31,32 +25,6 @@ export async function createSsrHtml(
     customHtmlHeaderScriptTag,
     `<script nonce="${cspNonce}"`,
   );
-
-  if (!appleTouchIcon) {
-    try {
-      appleTouchIcon = site?.site_view.site.icon
-        ? `data:image/png;base64,${await sharp(
-            await fetchIconPng(site.site_view.site.icon),
-          )
-            .resize(180, 180)
-            .extend({
-              bottom: 20,
-              top: 20,
-              left: 20,
-              right: 20,
-              background: "#222222",
-            })
-            .png()
-            .toBuffer()
-            .then(buf => buf.toString("base64"))}`
-        : favIconPngUrl;
-    } catch {
-      console.log(
-        "Could not fetch site logo for apple touch icon. Using default icon.",
-      );
-      appleTouchIcon = favIconPngUrl;
-    }
-  }
 
   const erudaStr =
     process.env["LEMMY_UI_DEBUG"] === "true"
@@ -121,14 +89,13 @@ export async function createSsrHtml(
     <link
        id="favicon"
        rel="shortcut icon"
-       type="image/x-icon"
-       href=${site?.site_view.site.icon ?? favIconUrl}
+       type="image/png"
+       href="${favIconUrl}"
      />
   
     <!-- Web app manifest -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href=${appleTouchIcon} />
-    <link rel="apple-touch-startup-image" href=${appleTouchIcon} />
+    <link rel="apple-touch-icon" sizes="180x180" href="${favIconPngUrl}" />
   
     <link rel="stylesheet" href="/assets/css/appearance.css" />
     <script src="/assets/js/appearance.js"></script>

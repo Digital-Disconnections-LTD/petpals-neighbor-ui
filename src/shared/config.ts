@@ -1,6 +1,6 @@
 import { getStaticDir } from "@utils/env";
 
-export const favIconUrl = `${getStaticDir()}/assets/icons/favicon.svg`;
+export const favIconUrl = `${getStaticDir()}/assets/icons/icon-96x96.png`;
 export const favIconPngUrl = `${getStaticDir()}/assets/icons/apple-touch-icon.png`;
 
 export const repoUrl = "https://github.com/LemmyNet";

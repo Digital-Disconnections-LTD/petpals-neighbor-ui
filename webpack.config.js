@@ -91,7 +91,26 @@ module.exports = (env, argv) => {
         filename: "styles/styles.css",
       }),
       new CopyPlugin({
-        patterns: [{ from: "./src/assets", to: "./assets" }],
+        // Build once from the same paw as the header. A cold start or
+        // offline install must not fall back to the upstream app icon.
+        patterns: [
+          {
+            from: "./src/assets",
+            to: "./assets",
+            globOptions: { ignore: ["**/assets/icons/**"] },
+          },
+          ...[96, 180, 192, 512].map(size => ({
+            from: "./petpals/brand/paw.png",
+            to:
+              size === 180
+                ? "./assets/icons/apple-touch-icon.png"
+                : `./assets/icons/icon-${size}x${size}.png`,
+            transform: data =>
+              size === 512
+                ? data
+                : require("sharp")(data).resize(size, size).png().toBuffer(),
+          })),
+        ],
       }),
       new webpack.BannerPlugin({
         banner,

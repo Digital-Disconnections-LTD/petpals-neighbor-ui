@@ -42,6 +42,7 @@ COPY generate_translations.js \
 
 COPY lemmy-translations lemmy-translations
 COPY src src
+COPY petpals/brand/paw.png petpals/brand/paw.png
 COPY .git .git
 
 # Set UI version 
