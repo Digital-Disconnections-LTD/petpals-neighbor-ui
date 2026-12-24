@@ -1,5 +1,5 @@
 import { Component, createRef } from "inferno";
-import { placement, type Placement } from "./feed-placement";
+import { nearFeedSlot, placement, type Placement } from "./feed-placement";
 import "./feed-ad.scss";
 
 type Privacy = {
@@ -72,29 +72,27 @@ export class FeedAd extends Component {
     if (requested) return;
     void load().then(result => {
       const element = this.parent.current;
-      if (
-        !result ||
-        !element?.isConnected ||
-        requested ||
-        document.querySelector(".pp-game-dialog[open]")
-      )
-        return;
+      if (!result || !element?.isConnected || requested) return;
       const { config, privacy } = result;
-      this.stop = privacy.startAds({
+      let cancel: (() => void) | undefined;
+      const detach = privacy.startAds({
         client: config.client,
         mode: "feed",
         onChange: allowed => {
-          if (!allowed) element.replaceChildren();
-          else if (
-            !requested &&
-            element.isConnected &&
-            element.clientWidth > 0 &&
-            !document.querySelector(".pp-game-dialog[open]") &&
-            location.pathname === "/"
-          )
-            this.insert(element, config);
+          cancel?.();
+          if (!allowed) {
+            element.replaceChildren();
+          } else if (!requested) {
+            cancel = nearFeedSlot(element, () => {
+              if (!requested) this.insert(element, config);
+            });
+          }
         },
       });
+      this.stop = () => {
+        cancel?.();
+        detach();
+      };
     });
   }
   private insert(parent: HTMLElement, config: Placement) {

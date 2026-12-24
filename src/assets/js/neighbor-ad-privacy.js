@@ -201,9 +201,11 @@ export function mountPrivacy(element) {
   const update = () => {
     const off = blocked();
     copy.textContent = off
-      ? "Ads are off on this browser. Privacy signals take priority."
-      : "Google may use cookies for non-personalized ads, frequency limits and measurement. You can turn off ads on Neighbor and its games.";
-    choice.textContent = off ? "Allow non-personalized ads" : "Turn off ads";
+      ? "Google ads are off in this browser. You can still choose PetPals promos in games."
+      : "Google may use cookies for non-personalized ads, frequency limits and measurement. This setting covers Google ads on Neighbor and in games.";
+    choice.textContent = off
+      ? "Allow non-personalized ads"
+      : "Turn off Google ads";
     try {
       choice.disabled =
         privacySignal() || (off && localStorage.getItem(key) !== "decline");

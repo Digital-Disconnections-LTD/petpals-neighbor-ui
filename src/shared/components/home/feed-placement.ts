@@ -64,7 +64,8 @@ export function insertionIndex(rows: PostView[]) {
     !post.featured_community &&
     !community.deleted &&
     !community.removed &&
-    community.name !== "games" &&
+    community.id !== 16 &&
+    community.name?.toLowerCase() !== "games" &&
     !/\/games(?:[/?#]|$)/i.test(post.url ?? "") &&
     !creator.deleted &&
     !creator.banned &&
@@ -73,10 +74,51 @@ export function insertionIndex(rows: PostView[]) {
     !creator_blocked;
   let count = 0;
   for (let i = 0; i < rows.length - 1; i++) {
-    if (ordinary(rows[i]) && !distress(rows[i]) && ++count === 10)
-      return ordinary(rows[i + 1]) && !rows.slice(i - 1, i + 3).some(distress)
-        ? i
-        : -1;
+    if (!ordinary(rows[i]) || distress(rows[i])) continue;
+    if (
+      ++count >= 10 &&
+      ordinary(rows[i + 1]) &&
+      !rows.slice(i - 1, i + 3).some(distress)
+    )
+      return i;
   }
   return -1;
+}
+
+// Let the provider handle consent on Home. Wait until the reader is within
+// one screen of the gap before inserting the single manual in-feed unit.
+export function nearFeedSlot(slot: HTMLElement, insert: () => void) {
+  let stopped = false;
+  let observer: IntersectionObserver | undefined;
+  function stop() {
+    stopped = true;
+    observer?.disconnect();
+    document.removeEventListener("visibilitychange", check);
+    document.removeEventListener("close", check, true);
+  }
+  function check() {
+    if (
+      stopped ||
+      !slot.isConnected ||
+      !slot.clientWidth ||
+      document.visibilityState !== "visible" ||
+      location.pathname !== "/" ||
+      document.querySelector(".pp-game-dialog[open]")
+    )
+      return;
+    const top = slot.getBoundingClientRect().top;
+    if (top < 0 || (observer && top > window.innerHeight * 2)) return;
+    stop();
+    insert();
+  }
+  if (typeof IntersectionObserver !== "undefined") {
+    observer = new IntersectionObserver(check, {
+      rootMargin: "0px 0px " + window.innerHeight + "px 0px",
+    });
+    observer.observe(slot);
+  }
+  document.addEventListener("visibilitychange", check);
+  document.addEventListener("close", check, true);
+  check();
+  return stop;
 }
