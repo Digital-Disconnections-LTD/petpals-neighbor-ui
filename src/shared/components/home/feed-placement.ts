@@ -106,7 +106,7 @@ export function nearFeedSlot(slot: HTMLElement, insert: () => void) {
       !slot.clientWidth ||
       document.visibilityState !== "visible" ||
       location.pathname !== "/" ||
-      document.querySelector(".pp-game-dialog[open]")
+      document.querySelector("dialog[open]")
     )
       return;
     const top = slot.getBoundingClientRect().top;

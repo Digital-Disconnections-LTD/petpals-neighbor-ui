@@ -1,3 +1,4 @@
+import { catalog } from "../shared/neighbor-games";
 import { setupDateFns } from "@utils/app";
 import { getStaticDir } from "@utils/env";
 import { VERSION } from "../shared/version";
@@ -73,6 +74,12 @@ server.get("/manifest.webmanifest", ManifestHandler);
 server.get("/css/themes/:name", ThemeHandler);
 server.get("/css/code-themes/:name", CodeThemeHandler);
 server.get("/css/themelist", ThemesListHandler);
+// Keep old shared URLs working without sending the community feed through a post.
+for (const game of catalog) {
+  server.get(`/post/${game.legacyPostId}`, (_req, res) => {
+    res.redirect(302, `/games/${game.slug}`);
+  });
+}
 server.get("/*", CatchAllHandler);
 
 const listener = server.listen(Number(port), hostname, () => {

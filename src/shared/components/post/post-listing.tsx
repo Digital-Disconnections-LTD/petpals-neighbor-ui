@@ -1,7 +1,6 @@
 import { directMedia } from "./direct-media";
 import "./neighbor-actions.css";
 import { InlineVideo } from "./inline-video";
-import { GameLauncher, gameForPost } from "../home/neighbor-games";
 import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
@@ -831,10 +830,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     const detail = `/post/${p.id}`;
     const safe =
       !p.nsfw && !c.nsfw && !p.removed && !p.deleted && !this.props.hideImage;
-    const game =
-      safe && !this.isoData.showAdultConsentModal && gameForPost(this.postView);
     const photo =
-      !game &&
       safe &&
       (story || safePreviewImage(p.url)) &&
       (safePreviewImage(p.thumbnail_url) || safePreviewImage(p.url));
@@ -854,7 +850,6 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         <article className="pp-detail">
           {this.createdLine()}
           {this.postTitleLine()}
-          {game && <GameLauncher game={game} />}
           {media?.image ? (
             <a
               className="pp-direct-image"
@@ -913,19 +908,6 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         ) : (
           this.postTitleLine()
         )}
-        {game && (
-          <a
-            href={detail}
-            className="pp-shot pp-game-preview"
-            aria-label={"Discuss " + game.name}
-          >
-            <img
-              src={"/assets/games/" + game.slug + "-cover.webp"}
-              loading="lazy"
-              alt=""
-            />
-          </a>
-        )}
         {player ||
           (photo ? (
             <a href={detail} className="pp-shot" aria-label={"Read " + p.name}>
@@ -947,8 +929,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             p.thumbnail_url &&
             this.thumbnail()
           ))}
-        {!game &&
-          !story &&
+        {!story &&
           !player &&
           publicLink(p.url) &&
           !safePreviewImage(p.url) &&
