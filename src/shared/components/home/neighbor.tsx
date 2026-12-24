@@ -2,7 +2,11 @@
 import { PostView, SortType } from "lemmy-js-client";
 import { InfernoNode } from "inferno";
 import { UserService } from "../../services";
+const gamesUrl = "https://petpalsfinder.com/neighbor/games";
 const icons: Record<string, string> = {
+  games:
+    "M7 6h10q3 0 4 4l1 7q0 4-4 2l-3-3H9l-3 3q-4 2-4-2l1-7q1-4 4-4ZM6 11h4M8 9v4M15 12h.5M17 10h.5",
+  dash: "M2 7h10M4 12h6M1 17h11M15 5l7 7-7 7",
   download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
   phone: "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM10 18h4",
   appearance: "M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2v20M9 6v12M6.5 9v6",
@@ -105,6 +109,12 @@ export function feedToolbar(
           >
             Following
           </a>
+          <a
+            href={gamesUrl}
+            className="ms-auto d-inline-flex align-items-center gap-1"
+          >
+            {glyph("games")}Games
+          </a>
         </nav>
       )}
       <nav className="pp-tools pp-ranks" aria-label="Post order">
@@ -170,6 +180,11 @@ export function rail(active = "") {
       <a href="https://play.google.com/store/apps/details?id=com.petpals.neighbor">
         {glyph("download")}Get on Google Play
       </a>
+      <h2>Games</h2>
+      <a href={gamesUrl}>{glyph("games")}All games</a>
+      <a href={gamesUrl + "/haven"}>{glyph("Home")}Haven Hills</a>
+      <a href={gamesUrl + "/paw"}>{glyph("Pets")}Paw Crush</a>
+      <a href={gamesUrl + "/dash"}>{glyph("dash")}Zoomies</a>
       {user && (
         <>
           <h2>My groups</h2>
