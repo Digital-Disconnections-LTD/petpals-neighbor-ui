@@ -1,0 +1,19 @@
+.pp-feed-ad {
+  width: 100%;
+  > ins[data-ad-status="unfilled"] {
+    display: none !important;
+  }
+  &:has(> ins[data-ad-status="filled"]) {
+    margin: 24px 0;
+  }
+}
+.pp-ad-privacy:not(:empty) {
+  text-align: center;
+  font-size: 0.9rem;
+  margin: 16px auto;
+  max-width: 34rem;
+  summary {
+    cursor: pointer;
+    padding: 12px;
+  }
+}

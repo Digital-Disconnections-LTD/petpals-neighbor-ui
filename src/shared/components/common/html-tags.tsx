@@ -9,14 +9,16 @@ interface HtmlTagsProps {
   title: string;
   path: string;
   canonicalPath?: string;
+  socialUrl?: string;
   description?: string;
   image?: string;
+  noIndex?: boolean;
 }
 
 /// Taken from https://metatags.io/
 export class HtmlTags extends Component<HtmlTagsProps, any> {
   render() {
-    const url = httpExternalPath(this.props.path);
+    const url = this.props.socialUrl ?? httpExternalPath(this.props.path);
     const canonicalUrl =
       this.props.canonicalPath ?? httpExternalPath(this.props.path);
     const desc = this.props.description;
@@ -33,7 +35,11 @@ export class HtmlTags extends Component<HtmlTagsProps, any> {
           <meta key={u} property={u} content={url} />
         ))}
 
-        <link rel="canonical" href={canonicalUrl} />
+        {this.props.noIndex ? (
+          <meta name="robots" content="noindex, nofollow" />
+        ) : (
+          <link rel="canonical" href={canonicalUrl} />
+        )}
 
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
@@ -47,7 +53,8 @@ export class HtmlTags extends Component<HtmlTagsProps, any> {
             desc && (
               <meta
                 key={n}
-                name={n}
+                name={n === "og:description" ? undefined : n}
+                property={n === "og:description" ? n : undefined}
                 content={htmlToText(md.renderInline(desc))}
               />
             ),

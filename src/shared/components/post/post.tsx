@@ -1,3 +1,4 @@
+import { publicShareLink, safePreviewImage } from "./neighbor-links";
 import {
   buildCommentsTree,
   commentsToFlatNodes,
@@ -25,7 +26,6 @@ import {
   bareRoutePush,
 } from "@utils/helpers";
 import { scrollMixin } from "../mixins/scroll-mixin";
-import { isImage } from "@utils/media";
 import { QueryParams, RouteDataResponse } from "@utils/types";
 import classNames from "classnames";
 import { Component, createRef, linkEvent } from "inferno";
@@ -549,9 +549,7 @@ export class Post extends Component<PostRouteProps, PostState> {
   get imageTag(): string | undefined {
     if (this.state.postRes.state === "success") {
       const post = this.state.postRes.data.post_view.post;
-      const thumbnail = post.thumbnail_url;
-      const url = post.url;
-      return thumbnail || (url && isImage(url) ? url : undefined);
+      return safePreviewImage(post.thumbnail_url) || safePreviewImage(post.url);
     } else return undefined;
   }
 
@@ -566,6 +564,7 @@ export class Post extends Component<PostRouteProps, PostState> {
       case "success": {
         const res = this.state.postRes.data;
         const siteRes = this.state.siteRes;
+        const shareable = publicShareLink(res.post_view, siteRes);
         const { community, subscribed, blocked } = res.community_view;
         const groupPath = "/c/" + community.name;
         const { relatedRes } = this.state;
@@ -605,16 +604,20 @@ export class Post extends Component<PostRouteProps, PostState> {
                 {join()}
               </div>
               <HtmlTags
-                title={this.documentTitle}
-                path={this.context.router.route.match.url}
-                canonicalPath={
-                  article ? res.post_view.post.url : res.post_view.post.ap_id
+                title={
+                  shareable ? this.documentTitle : siteRes.site_view.site.name
                 }
-                image={this.imageTag}
+                path={shareable ? this.context.router.route.match.url : "/"}
+                canonicalPath={shareable}
+                socialUrl={shareable}
+                noIndex={!shareable}
+                image={shareable ? this.imageTag : undefined}
                 description={
-                  article
-                    ? res.post_view.post.body?.split("\n")[0]
-                    : res.post_view.post.body
+                  shareable
+                    ? article
+                      ? res.post_view.post.body?.split("\n")[0]
+                      : res.post_view.post.body
+                    : undefined
                 }
               />
               <PostListing
@@ -733,10 +736,12 @@ export class Post extends Component<PostRouteProps, PostState> {
                           {counts.comments === 1 ? "comment" : "comments"}
                         </small>
                       </span>
-                      {post.thumbnail_url?.match(
-                        /^https:\/\/petpalsneighbors\.com\/(images|pictrs\/image)\/[\w.-]+$/,
-                      ) && (
-                        <img src={post.thumbnail_url} loading="lazy" alt="" />
+                      {safePreviewImage(post.thumbnail_url) && (
+                        <img
+                          src={safePreviewImage(post.thumbnail_url)}
+                          loading="lazy"
+                          alt=""
+                        />
                       )}
                     </a>
                   ))}

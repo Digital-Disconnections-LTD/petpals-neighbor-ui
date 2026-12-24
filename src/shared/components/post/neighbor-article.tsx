@@ -15,7 +15,8 @@ function publicationDate(value: string) {
 
 export function neighborArticle(view: PostView) {
   const { post, community } = view;
-  if (!storyPath(view) || !post.body || post.nsfw || community.nsfw) {
+  const story = storyPath(view);
+  if (!story || !post.body || post.nsfw || community.nsfw) {
     return undefined;
   }
   const parts = post.body.split("\n\n");
@@ -57,6 +58,9 @@ export function neighborArticle(view: PostView) {
       </figure>
       <p>{summary}</p>
       <p>{detail}</p>
+      <p>
+        <a href={story}>Read the original PetPals Neighbor story</a>
+      </p>
       <p className="pp-citation">
         <a href={source[2]} rel="noreferrer">
           {source[1]} {glyph("out")}

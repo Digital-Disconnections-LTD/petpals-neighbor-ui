@@ -1,3 +1,5 @@
+import { safePreviewImage } from "../post/neighbor-links";
+export { storyPath } from "../post/neighbor-links";
 // PetPals Neighbor, adapted from the December 2026 public story shell.
 import { PostView, SortType } from "lemmy-js-client";
 import { InfernoNode } from "inferno";
@@ -227,7 +229,11 @@ export function moreStories(posts: PostView[]) {
     .slice(1)
     .filter(
       ({ post: p, community: c }) =>
-        p.thumbnail_url && !p.nsfw && !c.nsfw && !p.removed && !p.deleted,
+        safePreviewImage(p.thumbnail_url) &&
+        !p.nsfw &&
+        !c.nsfw &&
+        !p.removed &&
+        !p.deleted,
     )
     .slice(0, 3);
   return (
@@ -243,7 +249,7 @@ export function moreStories(posts: PostView[]) {
                   <small>p/{c.title}</small>
                   {p.name}
                 </span>
-                <img alt="" src={p.thumbnail_url} />
+                <img alt="" src={safePreviewImage(p.thumbnail_url)} />
               </a>
             );
           })}
@@ -274,17 +280,4 @@ export function moreStories(posts: PostView[]) {
       </div>
     </aside>
   );
-}
-
-export function storyPath({ post, creator }: PostView) {
-  if (
-    !creator.local ||
-    creator.name !== "petpals_neighbor" ||
-    post.deleted ||
-    post.removed
-  )
-    return undefined;
-  return post.url?.match(
-    /^https:\/\/petpalsneighbors\.com(\/story\/[a-z0-9-]+\/)$/,
-  )?.[1];
 }

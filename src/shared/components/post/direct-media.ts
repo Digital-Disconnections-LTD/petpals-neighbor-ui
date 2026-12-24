@@ -1,4 +1,5 @@
 import type { PostView } from "lemmy-js-client";
+import { safeLocalVideo, safePreviewImage } from "./neighbor-links";
 
 // The original link is the media source. An embed URL may point to a player page.
 export function directMedia(
@@ -19,25 +20,9 @@ export function directMedia(
     community.deleted
   )
     return;
-  try {
-    const url = new URL(post.url);
-    if (url.protocol !== "https:" || url.username || url.password) return;
-    if (
-      /\.(mp4|webm|m4v|mov|ogv)$/i.test(url.pathname) ||
-      /^video\//i.test(post.url_content_type || "")
-    )
-      return { video: post.url };
-    // Match the path, not image filenames embedded in unrelated page queries.
-    if (
-      detail &&
-      (/\.(jpe?g|png|webp|avif|gif)$/i.test(url.pathname) ||
-        /^image\/(jpeg|png|webp|avif|gif)(?:;|$)/i.test(
-          post.url_content_type || "",
-        ))
-    )
-      return { image: post.url };
-  } catch {
-    // Keep malformed links out of the player.
-  }
+  const video = safeLocalVideo(post.url);
+  if (video) return { video };
+  const image = detail && safePreviewImage(post.url);
+  if (image) return { image };
   return undefined;
 }

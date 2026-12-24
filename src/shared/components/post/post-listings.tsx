@@ -1,3 +1,5 @@
+import { FeedAd } from "../home/feed-ad";
+import { insertionIndex } from "../home/feed-placement";
 import { Component } from "inferno";
 import { T } from "inferno-i18next-dess";
 import { Link } from "inferno-router";
@@ -31,6 +33,7 @@ import { RequestState } from "../../services/HttpService";
 
 interface PostListingsProps {
   posts: PostView[];
+  publicHome?: boolean;
   allLanguages: Language[];
   siteLanguages: number[];
   showCommunity?: boolean;
@@ -73,10 +76,12 @@ export class PostListings extends Component<PostListingsProps, any> {
   }
 
   render() {
+    const posts = this.posts;
+    const after = this.props.publicHome ? insertionIndex(posts) : -1;
     return (
       <div className="post-listings">
-        {this.posts.length > 0 ? (
-          this.posts.map((post_view, idx) => (
+        {posts.length > 0 ? (
+          posts.map((post_view, idx) => (
             <>
               <PostListing
                 post_view={post_view}
@@ -107,7 +112,8 @@ export class PostListings extends Component<PostListingsProps, any> {
                 onMarkPostAsRead={this.props.onMarkPostAsRead}
                 onHidePost={this.props.onHidePost}
               />
-              {idx + 1 !== this.posts.length && <hr className="my-3" />}
+              {idx === after && <FeedAd />}
+              {idx + 1 !== posts.length && <hr className="my-3" />}
             </>
           ))
         ) : (

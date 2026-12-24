@@ -223,6 +223,7 @@ export class GameDialog extends Component<
           ref={this.frame}
           title={name}
           src={"/games/" + slug + "?embed=1"}
+          allow="autoplay"
           allowFullScreen
           onLoad={this.onLoad}
         />

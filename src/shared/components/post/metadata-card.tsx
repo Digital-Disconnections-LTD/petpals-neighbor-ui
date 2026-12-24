@@ -1,61 +1,71 @@
 import { Component } from "inferno";
 import { Post } from "lemmy-js-client";
-import * as sanitizeHtml from "sanitize-html";
-import { relTags } from "../../config";
-import { Icon } from "../common/icon";
+import { publicLink, safePreviewImage } from "./neighbor-links";
 
-interface MetadataCardProps {
-  post: Post;
+interface LinkPreviewProps {
+  url?: string;
+  title?: string;
+  description?: string;
+  image?: string;
+  onRemove?: () => void;
 }
 
-export class MetadataCard extends Component<MetadataCardProps> {
-  constructor(props: any, context: any) {
-    super(props, context);
-  }
+export function LinkPreview(props: LinkPreviewProps) {
+  const link = publicLink(props.url);
+  if (!link) return null;
+  const image = safePreviewImage(props.image);
+  return (
+    <div className="post-metadata-card card border-secondary my-2">
+      <a
+        href={link.href}
+        rel="noopener noreferrer"
+        className="card-body text-body text-decoration-none d-block"
+      >
+        {image && (
+          <img
+            src={image}
+            loading="lazy"
+            alt=""
+            className="img-fluid rounded mb-2"
+          />
+        )}
+        <small className="text-muted d-block text-break">{link.hostname}</small>
+        <strong className="d-block text-break">
+          {typeof props.title === "string" && props.title
+            ? props.title
+            : link.hostname}
+        </strong>
+        {typeof props.description === "string" && props.description && (
+          <div className="small text-muted text-break">{props.description}</div>
+        )}
+      </a>
+      {props.onRemove && (
+        <button
+          type="button"
+          className="btn btn-outline-secondary btn-sm m-2 align-self-end"
+          onClick={props.onRemove}
+        >
+          Remove link
+        </button>
+      )}
+    </div>
+  );
+}
 
+export class MetadataCard extends Component<{
+  post: Post;
+  hideImage?: boolean;
+}> {
   render() {
-    const post = this.props.post;
-
-    if (post.embed_title && post.url) {
-      return (
-        <div className="post-metadata-card card border-secondary mt-3 mb-2">
-          <div className="row">
-            <div className="col-12">
-              <div className="card-body">
-                {post.name !== post.embed_title && (
-                  <>
-                    <h5 className="card-title d-inline">
-                      <a className="text-body" href={post.url} rel={relTags}>
-                        {post.embed_title}
-                      </a>
-                    </h5>
-                    <span className="d-inline-block ms-2 mb-2 small text-muted">
-                      <a
-                        className="text-muted fst-italic"
-                        href={post.url}
-                        rel={relTags}
-                      >
-                        {new URL(post.url).hostname}
-                        <Icon icon="external-link" classes="ms-1" />
-                      </a>
-                    </span>
-                  </>
-                )}
-                {post.embed_description && (
-                  <div
-                    className="card-text small text-muted md-div"
-                    dangerouslySetInnerHTML={{
-                      __html: sanitizeHtml(post.embed_description),
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      );
-    } else {
-      return <></>;
-    }
+    const { post, hideImage } = this.props;
+    if (post.removed || post.deleted) return null;
+    return (
+      <LinkPreview
+        url={post.url}
+        title={post.embed_title}
+        description={post.embed_description}
+        image={hideImage ? undefined : post.thumbnail_url}
+      />
+    );
   }
 }

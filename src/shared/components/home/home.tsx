@@ -1,3 +1,4 @@
+import { FeedPrivacy } from "./feed-ad";
 import { rail, moreStories, glyph, feedToolbar } from "./neighbor";
 import {
   commentsToFlatNodes,
@@ -379,6 +380,7 @@ export class Home extends Component<HomeRouteProps, HomeState> {
             this.props.listingType ?? "All",
           )}
           {siteRes.site_view.local_site.site_setup && this.posts}
+          {!siteRes.site_view.local_site.private_instance && <FeedPrivacy />}
         </div>
         {moreStories(postsRes.state === "success" ? postsRes.data.posts : [])}
       </div>
@@ -439,6 +441,13 @@ export class Home extends Component<HomeRouteProps, HomeState> {
           return (
             <PostListings
               posts={posts}
+              publicHome={
+                !siteRes.site_view.local_site.private_instance &&
+                !this.props.pageCursor &&
+                this.props.showHidden !== "true" &&
+                (this.props.listingType === "Local" ||
+                  this.props.listingType === "All")
+              }
               showCommunity
               removeDuplicates
               enableDownvotes={enableDownvotes(siteRes)}

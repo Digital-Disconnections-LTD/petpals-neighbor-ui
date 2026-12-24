@@ -5,7 +5,7 @@ import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
 import { canShare, share } from "@utils/browser";
-import { getExternalHost, getHttpBase } from "@utils/env";
+import { getExternalHost } from "@utils/env";
 import { futureDaysToUnixTime, hostname } from "@utils/helpers";
 import { isImage, isVideo } from "@utils/media";
 import { canAdmin, canMod } from "@utils/roles";
@@ -52,6 +52,12 @@ import { VoteButtonsCompact } from "../common/vote-buttons";
 import { CommunityLink } from "../community/community-link";
 import { PersonListing } from "../person/person-listing";
 import { MetadataCard } from "./metadata-card";
+import {
+  publicLink,
+  publicShareLink,
+  redditDraft,
+  safePreviewImage,
+} from "./neighbor-links";
 import { PostForm } from "./post-form";
 import { BanUpdateForm } from "../common/modal/mod-action-form-modal";
 import PostActionDropdown from "../common/content-actions/post-action-dropdown";
@@ -198,15 +204,23 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
                 {!media &&
                   this.state.imageExpanded &&
                   !this.props.hideImage &&
+                  safePreviewImage(post.url) &&
                   this.img}
                 {this.showBody &&
                   post.url &&
                   isMagnetLink(post.url) &&
                   this.torrentHelp()}
-                {!media && this.showBody && post.url && post.embed_title && (
-                  <MetadataCard post={post} />
+                {!media && this.showBody && publicLink(post.url) && (
+                  <MetadataCard
+                    post={post}
+                    hideImage={
+                      this.props.hideImage ||
+                      this.isoData.showAdultConsentModal ||
+                      post.nsfw ||
+                      this.postView.community.nsfw
+                    }
+                  />
                 )}
-                {!media && this.showBody && this.videoBlock}
                 {this.showBody && this.body()}
               </>
             )}
@@ -263,32 +277,6 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     );
   }
 
-  get videoBlock() {
-    const post = this.postView.post;
-    if (
-      post.embed_video_url &&
-      !this.props.hideImage &&
-      !this.isoData.showAdultConsentModal &&
-      !post.deleted &&
-      !post.removed &&
-      !post.nsfw &&
-      !this.postView.community.nsfw
-    ) {
-      return (
-        <div className="ratio ratio-16x9 mt-3">
-          <iframe
-            title="video embed"
-            allow="autoplay 'none'"
-            src={post.embed_video_url}
-            sandbox="allow-same-origin allow-scripts"
-            allowFullScreen={true}
-            referrerPolicy="strict-origin-when-cross-origin"
-          ></iframe>
-        </div>
-      );
-    }
-  }
-
   get img() {
     if (this.isoData.showAdultConsentModal) {
       return <></>;
@@ -297,8 +285,9 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     // Use the full-size image for expands
     const post = this.postView.post;
     const url = post.url;
-    const thumbnail = post.thumbnail_url;
-    const imageSrc = url && isImage(url) ? url : thumbnail;
+    const thumbnail = safePreviewImage(post.thumbnail_url);
+    const imageSrc =
+      safePreviewImage(url && isImage(url) ? url : undefined) || thumbnail;
 
     if (imageSrc) {
       return (
@@ -339,7 +328,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
   thumbnail() {
     const post = this.postView.post;
     const url = post.url;
-    const thumbnail = post.thumbnail_url;
+    const thumbnail = safePreviewImage(post.thumbnail_url);
 
     if (!this.props.hideImage && url && isImage(url) && thumbnail) {
       return (
@@ -562,7 +551,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             </small>
           )}
         </div>
-        {this.props.showBody && url && this.urlLine()}
+        {this.props.showBody && url && !publicLink(url) && this.urlLine()}
       </>
     );
   }
@@ -664,14 +653,33 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             </a>
           ))}
         {this.commentsButton}
-        <button
-          type="button"
-          aria-label="Share"
-          onClick={linkEvent(this, this.handleShare)}
-        >
-          {glyph("share")}
-          <span>Share</span>
-        </button>
+        {publicShareLink(this.postView, this.isoData.site_res) && (
+          <>
+            <button
+              type="button"
+              aria-label="Share"
+              onClick={linkEvent(this, this.handleShare)}
+            >
+              {glyph("share")}
+              <span>Share</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Copy link"
+              onClick={linkEvent(this, this.handleCopyLink)}
+            >
+              Copy link
+            </button>
+            <a
+              href={redditDraft(this.postView, this.isoData.site_res)}
+              target="_blank"
+              rel="noopener noreferrer"
+              referrerPolicy="no-referrer"
+            >
+              Reddit
+            </a>
+          </>
+        )}
         {this.isInteractable &&
           (UserService.Instance.myUserInfo ? (
             <button
@@ -793,15 +801,19 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     const detail = `/post/${p.id}`;
     const safe =
       !p.nsfw && !c.nsfw && !p.removed && !p.deleted && !this.props.hideImage;
-    const photo = safe && p.thumbnail_url;
     const game =
       safe && !this.isoData.showAdultConsentModal && gameForPost(this.postView);
+    const photo =
+      !game &&
+      safe &&
+      (story || safePreviewImage(p.url)) &&
+      (safePreviewImage(p.thumbnail_url) || safePreviewImage(p.url));
     const player = video && (
       <InlineVideo
         key={video}
         src={video}
         title={p.alt_text || p.name}
-        poster={p.thumbnail_url}
+        poster={safePreviewImage(p.thumbnail_url)}
       />
     );
     const preview = safe && p.body?.split("\n")[0];
@@ -823,7 +835,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
               <PictrsImage src={media.image} alt={p.alt_text || p.name} />
             </a>
           ) : (
-            player || (!story && p.url && this.thumbnail())
+            player ||
+            (!story && p.url && !publicLink(p.url) && this.thumbnail())
           )}
           {this.duplicatesLine()}
         </article>
@@ -897,12 +910,25 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
               />
             </a>
           ) : (
+            (!publicLink(p.url) || safePreviewImage(p.url)) &&
             !safe &&
             !p.removed &&
             !p.deleted &&
             p.thumbnail_url &&
             this.thumbnail()
           ))}
+        {!game &&
+          !story &&
+          !player &&
+          publicLink(p.url) &&
+          !safePreviewImage(p.url) &&
+          !p.removed &&
+          !p.deleted && (
+            <MetadataCard
+              post={p}
+              hideImage={!safe || this.isoData.showAdultConsentModal}
+            />
+          )}
         {preview && (
           <a href={detail} className="pp-preview">
             {story ? preview.split(/(?<=[.!?])\s/)[0] : preview}
@@ -913,7 +939,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             {credit[1]} {glyph("out")}
           </a>
         ) : (
-          this.urlLine()
+          !publicLink(p.url) && this.urlLine()
         )}
         {this.commentsLine()}
         {this.duplicatesLine()}
@@ -943,25 +969,27 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     }
   }
 
-  handleShare(i: PostListing) {
-    const { name, body, id } = i.postView.post;
-    if (!canShare()) {
-      const link = getHttpBase() + "/post/" + id;
-      if (!navigator.clipboard) {
-        window.prompt("Copy link", link);
-        return;
-      }
-      navigator.clipboard.writeText(link).then(
-        () => toast("Link copied"),
-        () => window.prompt("Copy link", link),
-      );
+  handleCopyLink(i: PostListing) {
+    const link = publicShareLink(i.postView, i.isoData.site_res);
+    if (!link) return;
+    if (!navigator.clipboard) {
+      window.prompt("Copy link", link);
       return;
     }
-    share({
-      title: name,
-      text: body?.slice(0, 50),
-      url: `${getHttpBase()}/post/${id}`,
-    });
+    navigator.clipboard.writeText(link).then(
+      () => toast("Link copied"),
+      () => window.prompt("Copy link", link),
+    );
+  }
+
+  handleShare(i: PostListing) {
+    const link = publicShareLink(i.postView, i.isoData.site_res);
+    if (!link) return;
+    if (!canShare()) {
+      i.handleCopyLink(i);
+      return;
+    }
+    share({ title: i.postView.post.name, url: link });
   }
 
   handleReport(reason: string) {

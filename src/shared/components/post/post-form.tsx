@@ -44,6 +44,13 @@ import { LanguageSelect } from "../common/language-select";
 import { MarkdownTextArea } from "../common/markdown-textarea";
 import { SearchableSelect } from "../common/searchable-select";
 import { PostListings } from "./post-listings";
+import { LinkPreview } from "./metadata-card";
+import {
+  pastedLink,
+  previewTitle,
+  publicLink,
+  safePreviewImage,
+} from "./neighbor-links";
 import { isBrowser } from "@utils/browser";
 import isMagnetLink, {
   extractMagnetLinkDownloadName,
@@ -70,6 +77,13 @@ interface PostFormProps {
   loading: boolean;
   onTitleBlur?: (title: string) => void;
   onUrlBlur?: (url: string) => void;
+  onLinkChange?: (
+    url: string,
+    title: string,
+    thumbnail: string,
+    altText: string,
+    body: string,
+  ) => void;
   onBodyBlur?: (body: string) => void;
   onLanguageChange?: (languageId?: number) => void;
   onNsfwChange?: (nsfw: StringBoolean) => void;
@@ -160,6 +174,8 @@ function copySuggestedTitle({
         s
       ),
     );
+    i.generatedTitle = undefined;
+    i.invalidateSuggestions();
     i.setState({ suggestedPostsRes: EMPTY_REQUEST });
     setTimeout(() => {
       if (i.postTitleRef.current) {
@@ -174,22 +190,11 @@ function copySuggestedTitle({
 }
 
 function handlePostUrlChange(i: PostForm, event: any) {
-  const url = event.target.value;
-
-  i.setState(prev => ({
-    ...prev,
-    form: {
-      ...prev.form,
-      url,
-    },
-    imageDeleteUrl: "",
-  }));
-
-  i.fetchPageTitle();
+  i.changeLink(event.target.value);
 }
 
-function handlePostUrlBlur(i: PostForm, event: any) {
-  i.updateUrl(() => i.props.onUrlBlur?.(event.target.value));
+function handlePostUrlBlur(i: PostForm) {
+  i.persistLink();
 }
 
 function handlePostNsfwChange(i: PostForm, event: any) {
@@ -221,14 +226,8 @@ function handleCustomThumbnailBlur(i: PostForm, event: any) {
 }
 
 function handleCancel(i: PostForm) {
+  i.invalidateMetadata();
   i.props.onCancel?.();
-}
-
-function handleImageUploadPaste(i: PostForm, event: any) {
-  const image = event.clipboardData.files[0];
-  if (image) {
-    handleImageUpload(i, image);
-  }
 }
 
 function handleImageUpload(i: PostForm, event: any) {
@@ -245,7 +244,7 @@ function handleImageUpload(i: PostForm, event: any) {
   HttpService.client.uploadImage({ image: file }).then(res => {
     if (res.state === "success") {
       if (res.data.msg === "ok") {
-        i.state.form.url = res.data.url;
+        i.changeLink(res.data.url || "", true);
         i.setState({
           imageLoading: false,
           imageDeleteUrl: res.data.delete_url as string,
@@ -264,18 +263,32 @@ function handleImageUpload(i: PostForm, event: any) {
 }
 
 function handlePostNameChange(i: PostForm, event: any) {
-  i.setState(s => ((s.form.name = event.target.value), s));
+  i.generatedTitle = undefined;
+  i.invalidateSuggestions();
+  i.setState(s => ({
+    form: { ...s.form, name: event.target.value },
+    suggestedPostsRes: EMPTY_REQUEST,
+  }));
   i.fetchSimilarPosts();
 }
 
 function handlePostNameBlur(i: PostForm, event: any) {
-  i.updateUrl(() => i.props.onTitleBlur?.(event.target.value));
+  if (i.props.onLinkChange) {
+    i.persistLink();
+    return;
+  }
+  i.updateUrl(() =>
+    i.props.onTitleBlur?.(
+      i.generatedTitle === event.target.value ? "" : event.target.value,
+    ),
+  );
 }
 
 function handleImageDelete(i: PostForm) {
   const { imageDeleteUrl } = i.state;
 
   fetch(imageDeleteUrl);
+  i.changeLink("", true);
 
   i.setState(prev => ({
     ...prev,
@@ -303,6 +316,129 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
   };
 
   postTitleRef = createRef<HTMLTextAreaElement>();
+  private onComposerPaste = (event: ClipboardEvent) => {
+    const target = event.target;
+    if (!(
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement
+    ))
+      return;
+    if (
+      target.closest(".post-form") !== event.currentTarget ||
+      !event.clipboardData
+    )
+      return;
+    const urlInput = target.id === "post-url";
+    const captionInput =
+      target instanceof HTMLTextAreaElement &&
+      target.id.startsWith("markdown-textarea-") &&
+      target.selectionStart === target.selectionEnd;
+    if (!urlInput && !captionInput) return;
+    const image = event.clipboardData.files[0];
+    if (image) {
+      if (urlInput) {
+        event.preventDefault();
+        event.stopPropagation();
+        handleImageUpload(this, image);
+      }
+      return;
+    }
+    const paste = pastedLink(
+      event.clipboardData.getData("text/plain") ||
+        event.clipboardData.getData("text"),
+    );
+    if (!paste) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const body = captionInput
+      ? target.value.slice(0, target.selectionStart) +
+        paste.caption +
+        target.value.slice(target.selectionEnd)
+      : paste.caption
+        ? [this.state.form.body, paste.caption].filter(Boolean).join("\n")
+        : this.state.form.body;
+    this.changeLink(paste.url, true, body);
+  };
+  generatedTitle?: string;
+  private metadataRevision = 0;
+  private suggestionRevision = 0;
+  private active = false;
+
+  invalidateSuggestions() {
+    this.suggestionRevision++;
+  }
+
+  invalidateMetadata() {
+    this.metadataRevision++;
+  }
+
+  persistLink() {
+    const { url, name } = this.state.form;
+    this.updateUrl(() => {
+      const title = this.generatedTitle === name ? "" : name || "";
+      if (this.props.onLinkChange) {
+        this.props.onLinkChange(
+          url || "",
+          title,
+          this.state.form.custom_thumbnail || "",
+          this.state.form.alt_text || "",
+          this.state.form.body || "",
+        );
+      } else if (this.props.onCopySuggestedTitle) {
+        this.props.onCopySuggestedTitle(url || "", title);
+      } else {
+        this.props.onUrlBlur?.(url || "");
+      }
+    });
+  }
+
+  changeLink(url: string, persist = false, body = this.state.form.body) {
+    if (url === this.state.form.url) {
+      this.setState(
+        s => ({ form: { ...s.form, body } }),
+        () => {
+          if (persist) this.persistLink();
+        },
+      );
+      return;
+    }
+    this.invalidateMetadata();
+    this.invalidateSuggestions();
+    const link = publicLink(url);
+    const previousTitle = this.state.form.name;
+    const auto = !previousTitle || previousTitle === this.generatedTitle;
+    const title = auto
+      ? link
+        ? previewTitle(undefined, link)
+        : ""
+      : previousTitle;
+    this.generatedTitle = auto && title ? title : undefined;
+    this.setState(
+      prev => ({
+        form: {
+          ...prev.form,
+          url,
+          body,
+          name: title,
+          custom_thumbnail: "",
+          alt_text: "",
+        },
+        metadataRes: EMPTY_REQUEST,
+        suggestedPostsRes: EMPTY_REQUEST,
+        imageDeleteUrl: "",
+      }),
+      () => {
+        if (persist) this.persistLink();
+        if (url) this.fetchPageTitle();
+        if (this.postTitleRef.current)
+          autosize.update(this.postTitleRef.current);
+      },
+    );
+  }
+
+  removePreview = () => {
+    this.changeLink("", true);
+  };
 
   constructor(props: PostFormProps, context: any) {
     super(props, context);
@@ -320,6 +456,16 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
     if (post_view) {
       this.state = {
         ...this.state,
+        metadataRes: {
+          state: "success",
+          data: {
+            metadata: {
+              title: post_view.post.embed_title,
+              description: post_view.post.embed_description,
+              image: post_view.post.thumbnail_url,
+            },
+          },
+        },
         form: {
           body: post_view.post.body,
           name: post_view.post.name,
@@ -363,16 +509,22 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
     }
   }
 
-  componentWillMount() {
-    if (this.state.form.url && isBrowser()) {
-      this.fetchPageTitle();
+  componentDidMount() {
+    this.active = true;
+    const url = this.state.form.url;
+    const link = publicLink(url);
+    if (link && !this.state.form.name) {
+      this.generatedTitle = previewTitle(undefined, link);
+      this.setState(s => ({ form: { ...s.form, name: this.generatedTitle } }));
     }
+    if (url && isBrowser() && !this.props.post_view) this.fetchPageTitle();
+    if (this.postTitleRef.current) autosize(this.postTitleRef.current);
   }
 
-  componentDidMount() {
-    if (this.postTitleRef.current) {
-      autosize(this.postTitleRef.current);
-    }
+  componentWillUnmount() {
+    this.active = false;
+    this.invalidateMetadata();
+    this.invalidateSuggestions();
   }
 
   componentWillReceiveProps(
@@ -413,8 +565,23 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
     }
     if (this.props.params !== nextProps.params && nextProps.params) {
       const params = nextProps.params;
+      if (
+        this.props.params?.url !== params.url &&
+        this.state.form.url !== (params.url || "")
+      ) {
+        this.changeLink(params.url || "");
+      }
       for (const k in params) {
+        if (k === "url") continue;
         if (this.props.params?.[k] !== params[k]) {
+          if (
+            k === "name" &&
+            !params.name &&
+            this.generatedTitle === this.state.form.name
+          )
+            continue;
+          if (k === "name" && params.name !== this.state.form.name)
+            this.generatedTitle = undefined;
           this.setState(s => ({ form: { ...s.form, [k]: params[k] } }));
         }
       }
@@ -428,7 +595,11 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
     const url = this.state.form.url;
 
     return (
-      <form className="post-form" onSubmit={linkEvent(this, handlePostSubmit)}>
+      <form
+        onPaste={this.onComposerPaste}
+        className="post-form"
+        onSubmit={linkEvent(this, handlePostSubmit)}
+      >
         <Prompt
           message={I18NextService.i18n.t("block_leaving")}
           when={
@@ -439,6 +610,29 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
             ) && !this.state.bypassNavWarning
           }
         />
+        {publicLink(url) && (
+          <div className="mb-3">
+            <LinkPreview
+              url={url}
+              title={
+                this.state.metadataRes.state === "success"
+                  ? this.state.metadataRes.data.metadata.title
+                  : undefined
+              }
+              description={
+                this.state.metadataRes.state === "success"
+                  ? this.state.metadataRes.data.metadata.description
+                  : undefined
+              }
+              image={
+                this.state.metadataRes.state === "success"
+                  ? this.state.metadataRes.data.metadata.image
+                  : undefined
+              }
+              onRemove={this.removePreview}
+            />
+          </div>
+        )}
         <div className="mb-3 row">
           <label className="col-sm-2 col-form-label" htmlFor="post-title">
             {I18NextService.i18n.t("title")}
@@ -480,7 +674,6 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
               value={url}
               onInput={linkEvent(this, handlePostUrlChange)}
               onBlur={linkEvent(this, handlePostUrlBlur)}
-              onPaste={linkEvent(this, handleImageUploadPaste)}
             />
             {this.renderSuggestedTitleCopy()}
             {url && validURL(url) && (
@@ -527,8 +720,12 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
               onChange={linkEvent(this, handleImageUpload)}
             />
             {this.state.imageLoading && <Spinner />}
-            {url && isImage(url) && (
-              <img src={url} className="img-fluid mt-2" alt="" />
+            {url && isImage(url) && safePreviewImage(url) && (
+              <img
+                src={safePreviewImage(url)}
+                className="img-fluid mt-2"
+                alt=""
+              />
             )}
             {this.state.imageDeleteUrl && (
               <button
@@ -608,6 +805,9 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
           <div className="col-sm-10">
             <MarkdownTextArea
               initialContent={this.state.form.body}
+              syncContent
+              optionalContent
+              renderAsDiv
               placeholder={I18NextService.i18n.t("optional")}
               onContentChange={this.handlePostBodyChange}
               onContentBlur={this.handlePostBodyBlur}
@@ -806,44 +1006,69 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
 
   async fetchPageTitle() {
     const url = this.state.form.url;
-    if (url && validURL(url)) {
-      // If its a magnet link, fill in the download name
-      if (isMagnetLink(url)) {
-        const title = extractMagnetLinkDownloadName(url);
-        if (title) {
-          this.setState({
-            metadataRes: {
-              state: "success",
-              data: {
-                metadata: { title },
-              },
-            },
-          });
-        }
-      } else {
-        this.setState({ metadataRes: LOADING_REQUEST });
+    const revision = this.metadataRevision;
+    if (!url || !this.active) return;
+    if (isMagnetLink(url)) {
+      const title = extractMagnetLinkDownloadName(url);
+      if (title)
         this.setState({
-          metadataRes: await HttpService.client.getSiteMetadata({ url }),
+          metadataRes: { state: "success", data: { metadata: { title } } },
         });
+      return;
+    }
+    const link = publicLink(url);
+    if (!link) return;
+    this.setState({ metadataRes: LOADING_REQUEST });
+    try {
+      const result = await HttpService.client.getSiteMetadata({ url });
+      if (
+        !this.active ||
+        revision !== this.metadataRevision ||
+        url !== this.state.form.url
+      )
+        return;
+      if (result.state === "success" && !result.data?.metadata) {
+        this.setState({ metadataRes: EMPTY_REQUEST });
+        return;
       }
+      const generated =
+        !this.state.form.name || this.state.form.name === this.generatedTitle;
+      if (result.state === "success" && generated) {
+        this.generatedTitle = previewTitle(result.data.metadata.title, link);
+        this.setState(s => ({
+          form: { ...s.form, name: this.generatedTitle },
+          metadataRes: result,
+        }));
+      } else {
+        this.setState({ metadataRes: result });
+      }
+    } catch {
+      if (this.active && revision === this.metadataRevision)
+        this.setState({ metadataRes: EMPTY_REQUEST });
     }
   }
 
   async fetchSimilarPosts() {
     const q = this.state.form.name;
-    if (q && q !== "") {
+    const revision = this.suggestionRevision;
+    if (q && this.active) {
       this.setState({ suggestedPostsRes: LOADING_REQUEST });
-      this.setState({
-        suggestedPostsRes: await HttpService.client.search({
-          q,
-          type_: "Posts",
-          sort: "TopAll",
-          listing_type: "All",
-          community_id: this.state.form.community_id,
-          page: 1,
-          limit: similarPostFetchLimit,
-        }),
+      const result = await HttpService.client.search({
+        q,
+        type_: "Posts",
+        sort: "TopAll",
+        listing_type: "All",
+        community_id: this.state.form.community_id,
+        page: 1,
+        limit: similarPostFetchLimit,
       });
+      if (
+        this.active &&
+        revision === this.suggestionRevision &&
+        q === this.state.form.name
+      ) {
+        this.setState({ suggestedPostsRes: result });
+      }
     }
   }
 
@@ -852,6 +1077,10 @@ export class PostForm extends Component<PostFormProps, PostFormState> {
   }
 
   handlePostBodyBlur(val: string) {
+    if (this.props.onLinkChange) {
+      this.persistLink();
+      return;
+    }
     this.updateUrl(() => this.props.onBodyBlur?.(val));
   }
 

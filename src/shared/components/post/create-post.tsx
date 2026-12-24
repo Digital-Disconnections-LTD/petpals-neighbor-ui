@@ -289,6 +289,7 @@ export class CreatePost extends Component<
               onLanguageChange={this.handleLanguageChange}
               onTitleBlur={this.handleTitleBlur}
               onUrlBlur={this.handleUrlBlur}
+              onLinkChange={this.handleLinkChange}
               onThumbnailUrlBlur={this.handleThumbnailUrlBlur}
               onNsfwChange={this.handleNsfwChange}
               onAltTextBlur={this.handleAltTextBlur}
@@ -344,6 +345,16 @@ export class CreatePost extends Component<
   handleTitleBlur(title: string) {
     this.updateUrl({ title });
   }
+
+  handleLinkChange = (
+    url: string,
+    title: string,
+    customThumbnailUrl: string,
+    altText: string,
+    body: string,
+  ) => {
+    this.updateUrl({ url, title, customThumbnailUrl, altText, body });
+  };
 
   handleUrlBlur(url: string) {
     this.updateUrl({ url });

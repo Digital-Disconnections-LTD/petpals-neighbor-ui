@@ -60,6 +60,12 @@ if (
   server.use(setDefaultCsp);
 }
 
+// Firebase serves games and proxies this shared module to the UI.
+server.get("/assets/js/neighbor-ad-privacy.js", (_req, res) => {
+  res
+    .set("Cache-Control", "no-store")
+    .sendFile(path.join(serverPath, "assets/js/neighbor-ad-privacy.js"));
+});
 server.get("/.well-known/security.txt", SecurityHandler);
 server.get("/robots.txt", RobotsHandler);
 server.get("/service-worker.js", ServiceWorkerHandler);

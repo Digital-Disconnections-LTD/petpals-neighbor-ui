@@ -3,7 +3,7 @@ import { numToSI, randomStr } from "@utils/helpers";
 import autosize from "autosize";
 import classNames from "classnames";
 import { NoOptionI18nKeys } from "i18next";
-import { Component, linkEvent } from "inferno";
+import { Component, InfernoNode, linkEvent } from "inferno";
 import { createElement } from "inferno-create-element";
 import { Prompt } from "inferno-router";
 import { Language } from "lemmy-js-client";
@@ -28,6 +28,8 @@ interface MarkdownTextAreaProps {
    * Initial content inside the textarea
    */
   initialContent?: string;
+  syncContent?: boolean;
+  optionalContent?: boolean;
   /**
    * Numerical ID of the language to select in dropdown
    */
@@ -91,6 +93,18 @@ export class MarkdownTextArea extends Component<
 
     this.handleLanguageChange = this.handleLanguageChange.bind(this);
     this.handleEmoji = this.handleEmoji.bind(this);
+  }
+
+  componentWillReceiveProps(
+    nextProps: Partial<MarkdownTextAreaProps> & { children?: InfernoNode },
+  ) {
+    if (
+      nextProps.syncContent &&
+      nextProps.initialContent !== this.props.initialContent &&
+      nextProps.initialContent !== this.state.content
+    ) {
+      this.setState({ content: nextProps.initialContent });
+    }
   }
 
   async componentDidMount() {
@@ -221,7 +235,7 @@ export class MarkdownTextArea extends Component<
                   onBlur={linkEvent(this, this.handleContentBlur)}
                   onPaste={linkEvent(this, this.handlePaste)}
                   onKeyDown={linkEvent(this, this.handleKeyBinds)}
-                  required
+                  required={!this.props.optionalContent}
                   disabled={this.isDisabled}
                   rows={2}
                   maxLength={
