@@ -1,5 +1,6 @@
 import { directMedia } from "./direct-media";
 import { InlineVideo } from "./inline-video";
+import { GameLauncher, gameForPost } from "../home/neighbor-games";
 import { GroupJoin } from "../community/group-join";
 import { bubble, glyph, storyPath } from "../home/neighbor";
 import { myAuth, setIsoData } from "@utils/app";
@@ -793,6 +794,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     const safe =
       !p.nsfw && !c.nsfw && !p.removed && !p.deleted && !this.props.hideImage;
     const photo = safe && p.thumbnail_url;
+    const game =
+      safe && !this.isoData.showAdultConsentModal && gameForPost(this.postView);
     const player = video && (
       <InlineVideo
         key={video}
@@ -809,6 +812,7 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
         <article className="pp-detail">
           {this.createdLine()}
           {this.postTitleLine()}
+          {game && <GameLauncher game={game} />}
           {media?.image ? (
             <a
               className="pp-direct-image"
@@ -865,6 +869,19 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
           </h2>
         ) : (
           this.postTitleLine()
+        )}
+        {game && (
+          <a
+            href={detail}
+            className="pp-shot pp-game-preview"
+            aria-label={"Discuss " + game.name}
+          >
+            <img
+              src={"/assets/games/" + game.slug + "-cover.webp"}
+              loading="lazy"
+              alt=""
+            />
+          </a>
         )}
         {player ||
           (photo ? (
