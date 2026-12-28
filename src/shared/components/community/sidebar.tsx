@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { getQueryString } from "@utils/helpers";
 import { amAdmin, amMod, amTopMod } from "@utils/roles";
 import { Component, InfernoNode, linkEvent } from "inferno";
@@ -188,7 +189,8 @@ export class Sidebar extends Component<SidebarProps, SidebarState> {
               {!myUserInfo && (
                 <a
                   className="btn btn-primary w-100"
-                  href={"/login?prev=/c/" + name}
+                  href="/login"
+                  onClick={event => signIn(event, "/c/" + name)}
                 >
                   Log in to join
                 </a>

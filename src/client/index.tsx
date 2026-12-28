@@ -1,3 +1,4 @@
+import { articleLogin, canCheck } from "../shared/services/petpals-session";
 import { initializeSite } from "@utils/app";
 import { hydrate } from "inferno-hydrate";
 import { BrowserRouter } from "inferno-router";
@@ -20,6 +21,9 @@ async function startClient() {
 
   initializeSite(window.isoData.site_res);
 
+  const consumer = canCheck(new URL(location.href), navigator.userAgent);
+  if (consumer && articleLogin(!!window.isoData.site_res?.my_user)) return;
+
   lazyHighlightjs.enableLazyLoading();
 
   await loadUserLanguage();
@@ -34,6 +38,12 @@ async function startClient() {
 
   if (root) {
     hydrate(wrapper, root);
+
+    if (consumer) {
+      void import("../shared/services/petpals-login").then(({ watchSession }) =>
+        watchSession(),
+      );
+    }
 
     root.dispatchEvent(new CustomEvent("lemmy-hydrated", { bubbles: true }));
   }

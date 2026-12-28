@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { safePreviewImage } from "../post/neighbor-links";
 export { storyPath } from "../post/neighbor-links";
 // PetPals Neighbor, adapted from the December 2026 public story shell.
@@ -102,11 +103,16 @@ export function feedToolbar(
             For You
           </a>
           <a
+            onClick={
+              UserService.Instance.myUserInfo
+                ? undefined
+                : event => signIn(event, scopeUrl("Subscribed"))
+            }
             aria-current={following ? "page" : undefined}
             href={
               UserService.Instance.myUserInfo
                 ? scopeUrl("Subscribed")
-                : "/login?prev=" + encodeURIComponent(scopeUrl("Subscribed"))
+                : "/login"
             }
           >
             Following
@@ -151,7 +157,13 @@ export function feedToolbar(
             <option value={sort}>{sort}</option>
           )}
         </select>
-        <a href={savedUrl()} className="pp-saved">
+        <a
+          href={savedUrl()}
+          onClick={
+            UserService.Instance.myUserInfo ? undefined : event => signIn(event)
+          }
+          className="pp-saved"
+        >
           {glyph("save")}Saved
         </a>
         <details className="pp-filter">
@@ -172,7 +184,14 @@ export function rail(active = "") {
       </a>
       <a href="/communities">{glyph("groups")}Explore groups</a>
       <a href="/communities?listingType=Local">{glyph("pin")}Nearby</a>
-      <a href={savedUrl()}>{glyph("save")}Saved</a>
+      <a
+        href={savedUrl()}
+        onClick={
+          UserService.Instance.myUserInfo ? undefined : event => signIn(event)
+        }
+      >
+        {glyph("save")}Saved
+      </a>
       <a href="https://app.petpalsfinder.com/neighbor">
         {glyph("phone")}Open Neighbor app
       </a>
@@ -264,6 +283,11 @@ export function moreStories(posts: PostView[]) {
           {glyph("lock")}Professional groups {glyph("angle")}
         </a>
         <a
+          onClick={
+            UserService.Instance.myUserInfo
+              ? undefined
+              : event => signIn(event, "/communities?listingType=Subscribed")
+          }
           href={
             UserService.Instance.myUserInfo
               ? "/communities?listingType=Subscribed"

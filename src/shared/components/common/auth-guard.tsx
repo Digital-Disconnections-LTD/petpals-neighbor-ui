@@ -1,37 +1,11 @@
 import { Component } from "inferno";
-import { RouteComponentProps } from "inferno-router/dist/Route";
 import { UserService } from "../../services";
-import { Spinner } from "./icon";
-import { getQueryString } from "@utils/helpers";
-import { isBrowser } from "@utils/browser";
+import { Login } from "../home/login";
 
-class AuthGuard extends Component<
-  RouteComponentProps<Record<string, string>>,
-  any
-> {
-  constructor(
-    props: RouteComponentProps<Record<string, string>>,
-    context: any,
-  ) {
-    super(props, context);
-  }
-
-  hasAuth() {
-    return UserService.Instance.myUserInfo;
-  }
-
-  componentWillMount() {
-    if (!this.hasAuth() && isBrowser()) {
-      const { pathname, search } = this.props.location;
-      this.context.router.history.replace(
-        `/login${getQueryString({ prev: pathname + search })}`,
-      );
-    }
-  }
-
+// Keep the protected URL in place so the same tab can return after sign-in.
+// The server skips the protected data fetch for a guest.
+export default class AuthGuard extends Component {
   render() {
-    return this.hasAuth() ? this.props.children : <Spinner />;
+    return UserService.Instance.myUserInfo ? this.props.children : <Login />;
   }
 }
-
-export default AuthGuard;

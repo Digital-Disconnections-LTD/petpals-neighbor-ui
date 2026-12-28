@@ -7,6 +7,7 @@ import { toast } from "../toast";
 import { I18NextService } from "./I18NextService";
 import { amAdmin } from "@utils/roles";
 import { HttpService } from ".";
+import { currentPath, linkedAccount, openSession } from "./petpals-session";
 import { authCookieName } from "../config";
 
 interface Claims {
@@ -45,7 +46,8 @@ export class UserService {
     }
   }
 
-  public async logout() {
+  public async logout(shared = true) {
+    const linked = shared && linkedAccount(this.authInfo?.claims.sub);
     this.authInfo = undefined;
     this.myUserInfo = undefined;
 
@@ -60,7 +62,12 @@ export class UserService {
     window.caches?.delete("static-cache");
     window.caches?.delete("image-cache");
 
-    if (isAuthPath(location.pathname)) {
+    if (linked) {
+      openSession(
+        "signout",
+        isAuthPath(location.pathname) ? "/" : currentPath(),
+      );
+    } else if (isAuthPath(location.pathname)) {
       location.replace("/");
     } else {
       location.reload();
@@ -83,6 +90,10 @@ export class UserService {
       return undefined;
       // throw msg;
     }
+  }
+
+  public hasSessionCookie() {
+    return Boolean(cookie.parse(document.cookie)[authCookieName]);
   }
 
   #setAuthInfo() {

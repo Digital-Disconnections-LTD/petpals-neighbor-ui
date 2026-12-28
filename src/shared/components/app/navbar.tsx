@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { rail, glyph } from "../home/neighbor";
 import { showAvatars } from "@utils/app";
 import { isBrowser } from "@utils/browser";
@@ -128,9 +129,13 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
             {glyph("search")}
           </a>
           {!person && (
-            <NavLink to="/login" className="nav-link ms-auto me-2 d-lg-none">
+            <a
+              href="/login"
+              onClick={event => signIn(event)}
+              className="nav-link ms-auto me-2 d-lg-none"
+            >
               Login
-            </NavLink>
+            </a>
           )}
           {person && (
             <ul className="navbar-nav d-flex flex-row ms-auto d-lg-none">
@@ -448,14 +453,15 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
               ) : (
                 <>
                   <li className="nav-item">
-                    <NavLink
-                      to="/login"
+                    <a
+                      href="/login"
+                      onClick={event => signIn(event)}
                       className="nav-link"
                       title="Login"
                       onMouseUp={linkEvent(this, handleCollapseClick)}
                     >
                       Login
-                    </NavLink>
+                    </a>
                   </li>
                 </>
               )}

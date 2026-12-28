@@ -21,11 +21,7 @@ import {
 } from "./components/home/home";
 import { Instances, InstancesFetchConfig } from "./components/home/instances";
 import { Legal } from "./components/home/legal";
-import {
-  Login,
-  LoginFetchConfig,
-  getLoginQueryParams,
-} from "./components/home/login";
+import { Login } from "./components/home/login";
 import { Setup } from "./components/home/setup";
 import {
   Modlog,
@@ -102,8 +98,7 @@ export const routes: IRoutePropsWithFetch<RouteData, any, any>[] = [
   {
     path: `/login`,
     component: Login,
-    getQueryParams: getLoginQueryParams,
-  } as LoginFetchConfig,
+  },
   {
     path: `/signup`,
     component: Login,

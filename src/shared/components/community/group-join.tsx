@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { Component } from "inferno";
 import { Community, SubscribedType } from "lemmy-js-client";
 import { HttpService, UserService } from "../../services";
@@ -42,7 +43,8 @@ export class GroupJoin extends Component<Props, { busy: boolean }> {
         <a
           className="pp-join"
           aria-label={"Join " + community.title}
-          href={"/login?prev=" + encodeURIComponent("/c/" + community.name)}
+          href="/login"
+          onClick={event => signIn(event, "/c/" + community.name)}
         >
           Join
         </a>

@@ -1,7 +1,7 @@
+import { signIn } from "../../services/petpals-session";
 import { capitalizeFirstLetter } from "@utils/helpers";
 import { Component } from "inferno";
 import { T } from "inferno-i18next-dess";
-import { Link } from "inferno-router";
 import {
   CommentResponse,
   CreateComment,
@@ -70,12 +70,20 @@ export class CommentForm extends Component<CommentFormProps, any> {
           <div className="alert alert-warning" role="alert">
             <Icon icon="alert-triangle" classes="icon-inline me-2" />
             <T i18nKey="must_login" class="d-inline">
-              <Link className="alert-link" to="/signup">
+              <a
+                className="alert-link"
+                onClick={event => signIn(event)}
+                href="/signup"
+              >
                 #
-              </Link>
-              <Link className="alert-link" to="/login">
+              </a>
+              <a
+                className="alert-link"
+                onClick={event => signIn(event)}
+                href="/login"
+              >
                 #
-              </Link>
+              </a>
             </T>
           </div>
         )}

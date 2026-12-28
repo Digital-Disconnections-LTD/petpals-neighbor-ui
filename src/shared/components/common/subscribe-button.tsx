@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import classNames from "classnames";
 import { NoOptionI18nKeys } from "i18next";
 import { MouseEventHandler } from "inferno";
@@ -52,7 +53,8 @@ export function SubscribeButton({
     return (
       <a
         className={classNames(buttonClass, { "btn-secondary": !isLink })}
-        href={"/login?prev=/c/" + encodeURIComponent(name)}
+        href="/login"
+        onClick={event => signIn(event, "/c/" + name)}
       >
         Log in to join
       </a>

@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { publicShareLink, safePreviewImage } from "./neighbor-links";
 import {
   buildCommentsTree,
@@ -665,9 +666,10 @@ export class Post extends Component<PostRouteProps, PostState> {
                     !res.post_view.post.locked && (
                       <a
                         className="pp-reply-login"
-                        href={
-                          "/login?prev=" +
-                          encodeURIComponent(
+                        href="/login"
+                        onClick={event =>
+                          signIn(
+                            event,
                             "/post/" +
                               res.post_view.post.id +
                               "?scrollToComments=true",

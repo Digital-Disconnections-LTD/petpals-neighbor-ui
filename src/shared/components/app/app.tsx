@@ -93,7 +93,7 @@ export default class App extends Component<any, any> {
             <div tabIndex={-1} ref={this.contentRef}>
               {RouteComponent &&
                 (isAuthPath(path ?? "") ? (
-                  <AuthGuard {...routeProps}>
+                  <AuthGuard>
                     <RouteComponent key={key} {...queryProps} />
                   </AuthGuard>
                 ) : isAnonymousPath(path ?? "") ? (

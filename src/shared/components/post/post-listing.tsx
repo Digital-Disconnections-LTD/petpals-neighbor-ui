@@ -1,3 +1,4 @@
+import { signIn } from "../../services/petpals-session";
 import { directMedia } from "./direct-media";
 import "./neighbor-actions.css";
 import { InlineVideo } from "./inline-video";
@@ -652,7 +653,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
           ) : (
             <a
               className="pp-guest-vote"
-              href={"/login?prev=/post/" + id}
+              href="/login"
+              onClick={event => signIn(event, "/post/" + id)}
               aria-label="Log in to vote"
             >
               {glyph("up")}
@@ -717,7 +719,8 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
             </button>
           ) : (
             <a
-              href={"/login?prev=/post/" + id}
+              href="/login"
+              onClick={event => signIn(event, "/post/" + id)}
               className="pp-save"
               aria-label="Log in to save"
             >

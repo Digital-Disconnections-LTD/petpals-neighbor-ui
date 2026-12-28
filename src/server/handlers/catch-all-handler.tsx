@@ -21,14 +21,12 @@ import {
 import { createSsrHtml } from "../utils/create-ssr-html";
 import { getErrorPageData } from "../utils/get-error-page-data";
 import { setForwardedHeaders } from "../utils/set-forwarded-headers";
-import { getJwtCookie } from "../utils/has-jwt-cookie";
 import {
   I18NextService,
   LanguageService,
   UserService,
 } from "../../shared/services/";
 import { parsePath } from "history";
-import { getQueryString } from "@utils/helpers";
 import { adultConsentCookieKey, testHost } from "../../shared/config";
 
 export default async (req: Request, res: Response) => {
@@ -51,7 +49,6 @@ export default async (req: Request, res: Response) => {
     );
 
     const headers = setForwardedHeaders(req.headers);
-    const auth = getJwtCookie(req.headers);
 
     const client = wrapClient(
       new LemmyHttp(getHttpBaseInternal(), { headers }),
@@ -75,10 +72,6 @@ export default async (req: Request, res: Response) => {
       try_site = await client.getSite();
     }
 
-    if (!auth && isAuthPath(path)) {
-      return res.redirect(`/login${getQueryString({ prev: url })}`);
-    }
-
     if (try_site.state === "success") {
       site = try_site.data;
       initializeSite(site);
@@ -88,7 +81,11 @@ export default async (req: Request, res: Response) => {
         return res.redirect("/setup");
       }
 
-      if (site && activeRoute?.fetchInitialData && match) {
+      if (
+        (!isAuthPath(path) || site.my_user) &&
+        activeRoute?.fetchInitialData &&
+        match
+      ) {
         const { search } = parsePath(url);
         const initialFetchReq: InitialFetchRequest<Record<string, any>> = {
           path,
