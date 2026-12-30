@@ -8,6 +8,7 @@ import {
   linkAccount,
   linkedAccount,
   markChecked,
+  needsFinderProfile,
   openSession,
   sessionId,
   webSessionKey,
@@ -41,8 +42,9 @@ async function exchange(user: User) {
     redirect: "error",
     headers: { Authorization: `Bearer ${await user.getIdToken()}` },
   });
-  if (auth.currentUser !== user) return;
-  if (response.status === 403) {
+  const needsProfile = await needsFinderProfile(response);
+  if (auth.currentUser !== user || forum.auth()) return;
+  if (needsProfile) {
     toast(
       "Neighbor needs an active PetPals account with a username. Check your account in Finder.",
       "danger",

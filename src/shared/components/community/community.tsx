@@ -1,3 +1,4 @@
+import { publicCommunity } from "../post/neighbor-links";
 import { GroupJoin } from "./group-join";
 import { amAdmin, amMod } from "@utils/roles";
 import { feedToolbar, rail, bubble } from "../home/neighbor";
@@ -384,15 +385,22 @@ export class Community extends Component<CommunityRouteProps, State> {
     const res =
       this.state.communityRes.state === "success" &&
       this.state.communityRes.data;
+    const group = res && res.community_view.community;
+    const shareable = group && publicCommunity(group, this.state.siteRes);
     return (
       <>
-        {res && (
+        {group && (
           <HtmlTags
-            title={this.documentTitle}
-            path={this.context.router.route.match.url}
-            canonicalPath={res.community_view.community.actor_id}
-            description={res.community_view.community.description}
-            image={res.community_view.community.icon}
+            title={
+              shareable
+                ? this.documentTitle
+                : this.state.siteRes.site_view.site.name
+            }
+            path={shareable ? this.context.router.route.match.url : "/"}
+            noIndex={!shareable}
+            canonicalPath={group.actor_id}
+            description={group.description?.split("\n")[0]}
+            image={group.icon}
           />
         )}
 

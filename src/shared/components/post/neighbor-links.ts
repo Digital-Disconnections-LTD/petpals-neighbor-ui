@@ -1,4 +1,4 @@
-import type { GetSiteResponse, PostView } from "lemmy-js-client";
+import type { Community, GetSiteResponse, PostView } from "lemmy-js-client";
 
 const origin = "https://petpalsneighbors.com";
 
@@ -66,21 +66,26 @@ export function pastedLink(text: string) {
   };
 }
 
+export function publicCommunity(community: Community, site?: GetSiteResponse) {
+  return (
+    site?.site_view?.local_site?.private_instance === false &&
+    community?.local === true &&
+    community.visibility === "Public" &&
+    community.deleted === false &&
+    community.removed === false &&
+    community.hidden === false
+  );
+}
+
 export function publicPostLink(view: PostView, site?: GetSiteResponse) {
   const { post, community, creator } = view;
   if (
     !post ||
-    !community ||
     !creator ||
-    site?.site_view?.local_site?.private_instance !== false ||
+    !publicCommunity(community, site) ||
     post.local !== true ||
-    community.local !== true ||
-    community.visibility !== "Public" ||
     post.deleted !== false ||
     post.removed !== false ||
-    community.deleted !== false ||
-    community.removed !== false ||
-    community.hidden !== false ||
     creator.deleted !== false ||
     view.hidden !== false ||
     view.creator_blocked !== false ||

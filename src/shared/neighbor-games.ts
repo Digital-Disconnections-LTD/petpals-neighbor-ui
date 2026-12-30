@@ -5,4 +5,9 @@ export const catalog = [
   { legacyPostId: 29, slug: "lost", name: "Lantern Trails" },
   { legacyPostId: 28, slug: "mail", name: "RescuePets Mailroom" },
   { legacyPostId: 30, slug: "dash", name: "Zoomies" },
+  { slug: "fetch", name: "Fetch Club" },
+  { slug: "wharf", name: "Whisker Wharf" },
+  { slug: "fair", name: "Foster Fair" },
+  { slug: "pairs", name: "Picnic Pairs" },
+  { slug: "putt", name: "Puddle Putt" },
 ] as const;

@@ -405,7 +405,6 @@ main:has(> .pp-grid) {
 }
 .pp-more h2,
 .pp-post h2,
-.pp-post .post-title h1,
 .pp-group-title h1,
 .pp-detail .post-title h1,
 .card-title {
@@ -506,7 +505,6 @@ main:has(> .pp-grid) {
   margin: 10px 0;
 }
 .pp-post h2,
-.pp-post .post-title h1,
 .pp-detail .post-title h1 {
   font-size: clamp(1.32rem, 1.7vw, 1.63rem);
   letter-spacing: -0.029em;

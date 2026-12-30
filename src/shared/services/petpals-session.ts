@@ -5,6 +5,12 @@ const attempted = "neighbor.attempted";
 const linked = "neighbor.linked";
 const afterLogin = "neighbor.afterLogin";
 
+export async function needsFinderProfile(response: Response) {
+  if (response.status !== 403) return false;
+  const result = await response.json().catch(() => null);
+  return result?.error === "account_required";
+}
+
 export function localPath(path: string) {
   if (
     !path.startsWith("/") ||

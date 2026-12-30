@@ -12,7 +12,6 @@ import {
   UserService,
   UnreadCounterService,
 } from "../../services";
-import { toast } from "../../toast";
 import { Icon } from "../common/icon";
 import { PictrsImage } from "../common/pictrs-image";
 import { Subscription } from "rxjs";
@@ -68,7 +67,6 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
     // Subscribe to jwt changes
     if (isBrowser()) {
       // On the first load, check the unreads
-      this.requestNotificationPermission();
       this.unreadInboxCountSubscription =
         UnreadCounterService.Instance.unreadInboxCountSubject.subscribe(
           unreadInboxCount => this.setState({ unreadInboxCount }),
@@ -480,19 +478,5 @@ export class Navbar extends Component<NavbarProps, NavbarState> {
 
   get currentLocation() {
     return this.context.router.history.location.pathname;
-  }
-
-  requestNotificationPermission() {
-    if (UserService.Instance.myUserInfo) {
-      document.addEventListener("lemmy-hydrated", function () {
-        if (!Notification) {
-          toast(I18NextService.i18n.t("notifications_error"), "danger");
-          return;
-        }
-
-        if (Notification.permission !== "granted")
-          Notification.requestPermission();
-      });
-    }
   }
 }

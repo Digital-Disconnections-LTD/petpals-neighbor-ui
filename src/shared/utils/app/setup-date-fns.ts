@@ -100,17 +100,18 @@ const locales: DateFnsDesc[] = [
   { resource: "uz", code: "uz" },
   { resource: "uz-Cyrl", code: "uz-Cyrl" },
   { resource: "vi", code: "vi" },
-  { resource: "zh-CN", code: "zh" },
   { resource: "zh-CN", code: "zh-CN" },
   { resource: "zh-HK", code: "zh-HK" },
   { resource: "zh-TW", code: "zh-TW" },
 ];
 
-const localeByCode = locales.reduce((acc, l) => {
+const localeByCode = locales.reduce<Record<string, DateFnsDesc>>((acc, l) => {
   acc[l.code] = l;
   return acc;
 }, {});
 
+// Language aliases share the real locale. Each imported module has one code.
+localeByCode.zh = localeByCode["zh-CN"];
 // Use pt-BR for users with removed interface language pt_BR.
 localeByCode["pt_BR"] = localeByCode["pt-BR"];
 

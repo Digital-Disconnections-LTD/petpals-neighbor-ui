@@ -21,47 +21,50 @@ export class HtmlTags extends Component<HtmlTagsProps, any> {
     const url = this.props.socialUrl ?? httpExternalPath(this.props.path);
     const canonicalUrl =
       this.props.canonicalPath ?? httpExternalPath(this.props.path);
-    const desc = this.props.description;
-    const image = this.props.image;
+    const { noIndex, title, description } = this.props;
+    const image = noIndex ? undefined : this.props.image;
+    const desc =
+      !noIndex && description
+        ? htmlToText(md.renderInline(description), {
+            wordwrap: false,
+            selectors: [
+              { selector: "a", options: { ignoreHref: true } },
+              { selector: "img", format: "skip" },
+            ],
+          })
+            .replace(/\s+/g, " ")
+            .trim()
+        : undefined;
 
     return (
       <Helmet title={this.props.title}>
         <html lang={I18NextService.i18n.resolvedLanguage} />
 
-        {["title", "og:title", "twitter:title"].map(t => (
-          <meta key={t} property={t} content={this.props.title} />
-        ))}
-        {["og:url", "twitter:url"].map(u => (
-          <meta key={u} property={u} content={url} />
-        ))}
+        <meta property="og:site_name" content="PetPals Neighbor" />
+        <meta property="og:title" content={title} />
+        <meta name="twitter:title" content={title} />
+        <meta property="og:url" content={url} />
+        <meta name="twitter:url" content={url} />
 
-        {this.props.noIndex ? (
+        {noIndex ? (
           <meta name="robots" content="noindex, nofollow" />
         ) : (
           <link rel="canonical" href={canonicalUrl} />
         )}
 
-        {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
+        <meta
+          name="twitter:card"
+          content={image ? "summary_large_image" : "summary"}
+        />
 
-        {/* Twitter */}
-        <meta property="twitter:card" content="summary_large_image" />
-
-        {/* Optional desc and images */}
-        {["description", "og:description", "twitter:description"].map(
-          n =>
-            desc && (
-              <meta
-                key={n}
-                name={n === "og:description" ? undefined : n}
-                property={n === "og:description" ? n : undefined}
-                content={htmlToText(md.renderInline(desc))}
-              />
-            ),
-        )}
-        {["og:image", "twitter:image"].map(
-          p => image && <meta key={p} property={p} content={image} />,
-        )}
+        {/* Helmet serializes undefined attributes as bare names. Keep the
+            name and property variants separate so it keeps all three tags. */}
+        {desc && <meta name="description" content={desc} />}
+        {desc && <meta property="og:description" content={desc} />}
+        {desc && <meta name="twitter:description" content={desc} />}
+        {image && <meta property="og:image" content={image} />}
+        {image && <meta name="twitter:image" content={image} />}
       </Helmet>
     );
   }

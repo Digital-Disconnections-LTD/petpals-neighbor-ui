@@ -193,6 +193,11 @@ export class Communities extends Component<
         <HtmlTags
           title={this.documentTitle}
           path={this.context.router.route.match.url}
+          description="Explore PetPals groups for shelters, trails, grooming, community cats and pet news. Read a discussion or ask other pet owners a question."
+          image={this.state.siteRes.site_view.site.icon}
+          noIndex={
+            this.state.siteRes.site_view.local_site.private_instance !== false
+          }
         />
         <div>
           <h1 className="h4 mb-4">Explore groups</h1>

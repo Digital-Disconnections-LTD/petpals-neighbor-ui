@@ -484,26 +484,30 @@ export class PostListing extends Component<PostListingProps, PostListingState> {
     const post = this.postView.post;
     const url = post.url;
 
+    const title =
+      url && this.props.showBody ? (
+        <a
+          className={
+            !post.featured_community && !post.featured_local
+              ? "link-dark"
+              : "link-primary"
+          }
+          href={url}
+          title={url}
+          rel={relTags}
+          dangerouslySetInnerHTML={mdToHtmlInline(post.name)}
+        ></a>
+      ) : (
+        this.postLink
+      );
     return (
       <>
         <div className="post-title">
-          <h1 className="h5 d-inline text-break">
-            {url && this.props.showBody ? (
-              <a
-                className={
-                  !post.featured_community && !post.featured_local
-                    ? "link-dark"
-                    : "link-primary"
-                }
-                href={url}
-                title={url}
-                rel={relTags}
-                dangerouslySetInnerHTML={mdToHtmlInline(post.name)}
-              ></a>
-            ) : (
-              this.postLink
-            )}
-          </h1>
+          {this.props.showBody ? (
+            <h1 className="h5 d-inline text-break">{title}</h1>
+          ) : (
+            <h2 className="h5 d-inline text-break">{title}</h2>
+          )}
 
           {post.removed && (
             <small className="ms-2 badge text-bg-secondary">

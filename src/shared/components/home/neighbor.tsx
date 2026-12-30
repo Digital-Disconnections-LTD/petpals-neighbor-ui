@@ -183,6 +183,7 @@ export function rail(active = "") {
         {glyph("Home")}Home
       </a>
       <a href="/communities">{glyph("groups")}Explore groups</a>
+      <a href="/stories/">{glyph("News")}Story archive</a>
       <a href="/communities?listingType=Local">{glyph("pin")}Nearby</a>
       <a
         href={savedUrl()}

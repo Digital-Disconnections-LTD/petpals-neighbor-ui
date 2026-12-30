@@ -76,6 +76,7 @@ server.get("/css/code-themes/:name", CodeThemeHandler);
 server.get("/css/themelist", ThemesListHandler);
 // Keep old shared URLs working without sending the community feed through a post.
 for (const game of catalog) {
+  if (!("legacyPostId" in game)) continue;
   server.get(`/post/${game.legacyPostId}`, (_req, res) => {
     res.redirect(302, `/games/${game.slug}`);
   });

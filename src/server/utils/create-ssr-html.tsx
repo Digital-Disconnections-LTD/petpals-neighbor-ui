@@ -16,6 +16,11 @@ export async function createSsrHtml(
   cspNonce: string,
   userLanguages: readonly string[],
 ) {
+  const publicHome =
+    isoData.path === "/" &&
+    isoData.lemmy_external_host === "petpalsneighbors.com" &&
+    !isoData.errorPageData &&
+    isoData.site_res?.site_view.local_site.private_instance === false;
   const fallbackTheme = `<link rel="stylesheet" type="text/css" href="/css/themes/${
     (await buildThemeList())[0]
   }.css" />`;
@@ -52,6 +57,11 @@ export async function createSsrHtml(
     <!DOCTYPE html>
     <html ${helmet.htmlAttributes.toString()}>
     <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    ${helmet.title.toString()}
+    ${helmet.meta.toString()}
+    ${publicHome ? `<script nonce="${cspNonce}" type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"PetPals Neighbor","url":"https://petpalsneighbors.com/"}</script>` : ""}
     <script nonce="${cspNonce}">
     window.isoData = ${serialize(isoData)};
 
@@ -68,9 +78,6 @@ export async function createSsrHtml(
     <!-- Custom injected script -->
     ${customHtmlHeaderWithNonce}
   
-    ${helmet.title.toString()}
-    ${helmet.meta.toString()}
-  
     <style>
     #app[data-adult-consent] {
       filter: blur(10px);
@@ -82,10 +89,6 @@ export async function createSsrHtml(
     }
     </style>
 
-    <!-- Required meta tags -->
-    <meta name="Description" content="Lemmy">
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <link
        id="favicon"
        rel="shortcut icon"

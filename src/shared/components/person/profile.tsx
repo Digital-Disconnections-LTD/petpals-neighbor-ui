@@ -473,6 +473,10 @@ export class Profile extends Component<ProfileRouteProps, ProfileState> {
               <HtmlTags
                 title={this.documentTitle}
                 path={this.context.router.route.match.url}
+                noIndex={
+                  siteRes.site_view.local_site.private_instance !== false ||
+                  personRes.person_view.person.deleted
+                }
                 canonicalPath={personRes.person_view.person.actor_id}
                 description={personRes.person_view.person.bio}
                 image={personRes.person_view.person.avatar}

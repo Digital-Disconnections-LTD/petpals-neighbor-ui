@@ -357,6 +357,9 @@ export class Home extends Component<HomeRouteProps, HomeState> {
         <HtmlTags
           title={this.documentTitle}
           path={this.context.router.route.match.url}
+          description="Meet other pet owners, compare local walking trails, find ways to help shelters and read the latest pet stories on PetPals Neighbor."
+          image={siteRes.site_view.site.icon}
+          noIndex={siteRes.site_view.local_site.private_instance !== false}
         />
         {rail("home")}
         <div className="pp-main">

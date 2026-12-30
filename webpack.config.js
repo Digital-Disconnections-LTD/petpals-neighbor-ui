@@ -97,7 +97,7 @@ module.exports = (env, argv) => {
           {
             from: "./src/assets",
             to: "./assets",
-            globOptions: { ignore: ["**/assets/icons/**"] },
+            globOptions: { ignore: ["**/assets/icons/**", "**/*.scss"] },
           },
           ...[96, 180, 192, 512].map(size => ({
             from: "./petpals/brand/paw.png",
@@ -147,7 +147,15 @@ module.exports = (env, argv) => {
         enableInDevelopment: mode !== "development", // this may seem counterintuitive, but it is correct
         workbox: {
           cacheId: "lemmy",
-          include: [/(assets|styles|js)\/.+\..+$/g],
+          // Static paths carry the build revision. Let the browser reuse
+          // what it already loaded. Readers fetch only their selected locale
+          // and theme, and syntax highlighting when an article needs it.
+          include: [
+            /^js\/client\.js$/,
+            /^styles\/styles\.css$/,
+            /^assets\/(?:symbols\.svg|icons\/[^/]+\.png)$/,
+          ],
+          dontCacheBustURLsMatching: /^\/static\/[a-f0-9]{7,40}\//,
           inlineWorkboxRuntime: true,
         },
       }),
